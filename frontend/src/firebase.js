@@ -1,17 +1,24 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAyes0ttsV3YEcaRWaA1Lv5gUciMAyrfCU",
-    authDomain: "ztech-mindvault.firebaseapp.com",
-    projectId: "ztech-mindvault",
-    storageBucket: "ztech-mindvault.firebasestorage.app",
-    messagingSenderId: "182054852031",
-    appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:182054852031:web:aad0024b365ac02276bd0a",
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+    appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const firestore = getFirestore(app);
-export default app;
+export const isFirebaseConfigured = Boolean(
+    firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
+);
+
+let auth = null;
+if (isFirebaseConfigured) {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+}
+
+export { auth };
+export default null;

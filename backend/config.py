@@ -1,92 +1,71 @@
 from __future__ import annotations
-"""MindVault configuration — loaded from environment variables."""
+"""JoY Journal configuration — loaded from environment variables."""
 
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=(".env", "../.env"), env_file_encoding="utf-8", extra="ignore")
+
+    # App
+    app_name: str = "JoY Journal"
+    backend_url: str = "http://localhost:8000"
+    frontend_url: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
     # Database
     database_url: str = ""
 
-    # Embedding provider: "openai" | "gemini" | "jina"
-    embedding_provider: str = "jina"
+    # Embedding provider: "auto" | "jina" | "gemini" | "openai"
+    embedding_provider: str = "auto"
 
-    # LLM provider: "openai" | "gemini" | "groq"
-    llm_provider: str = "groq"
-
-    # OpenAI
+    # LLM provider & keys (BYOK headers override these per request)
+    llm_provider: str = "auto"
     openai_api_key: str = ""
     openai_embedding_model: str = "text-embedding-3-small"
     openai_llm_model: str = "gpt-4o-mini"
 
-
-    # Gemini
     gemini_api_key: str = ""
-    gemini_embedding_model: str = "gemini-embedding-001"
-    gemini_llm_model: str = "gemma-3-27b-it"
+    gemini_embedding_model: str = "text-embedding-004"
+    gemini_llm_model: str = "gemini-2.0-flash"
 
-    # Multilingual Routing Keys
     groq_api_key: str = ""
     sarvam_api_key: str = ""
     jina_api_key: str = ""
 
-    # LLM Model Settings
-    llm_english_primary: str = "openai/gpt-oss-120b"
-    llm_english_fallback: str = "openai/gpt-oss-20b"
-    llm_indic_primary: str = "gemini-1.5-flash"
+    # LLM Model Routing
+    llm_english_primary: str = "llama-3.3-70b-versatile"
+    llm_english_fallback: str = "llama-3.1-8b-instant"
+    llm_indic_primary: str = "gemini-2.0-flash"
     llm_indic_fallback: str = "sarvam-2b"
 
-    # Twilio
-    twilio_account_sid: str = ""
-    twilio_auth_token: str = ""
-    twilio_phone_number: str = ""
+    # Auth
+    firebase_project_id: str = ""
+    # Strictly opt-in for local development before Firebase is configured.
+    # NEVER set true in production.
+    dev_auth_bypass: bool = False
 
-    # Slack
-    slack_bot_token: str = ""
-    slack_signing_secret: str = ""
+    # Object Storage ("local" | "s3")
+    storage_backend: str = "local"
+    local_storage_dir: str = "./storage/media"
+    s3_bucket: str = ""
+    s3_region: str = "auto"
+    s3_endpoint_url: str = ""
+    s3_access_key_id: str = ""
+    s3_secret_access_key: str = ""
+    max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
 
-    # Auth Settings
-    auth_method: str = "credentials"  # "credentials" or "otp"
-    firebase_project_id: str = "ztech-mindvault"
-
-    # OTP settings (only used if auth_method="otp")
-    otp_expire_minutes: int = 10
-
-    # Semantic Cache
-    cache_similarity_threshold: float = 0.80
-    cache_ttl_summary_hours: int = 24
-    cache_ttl_tags_hours: int = 48
-    cache_ttl_topic_name_hours: int = 72
+    # Semantic Cache (strictly user-scoped)
+    cache_similarity_threshold: float = 0.85
     cache_ttl_rag_hours: int = 6
-    cache_ttl_chat_hours: int = 1
 
-    # Search Settings
-    search_similarity_threshold: float = 0.50
-
-    # App
-    backend_url: str = "http://localhost:8000"
-    frontend_url: str = "http://localhost:5173"
-    recluster_every_n: int = 20
-    chat_compression_threshold: int = 6000
-
-    # Spaced Repetition Settings
-    REVISION_THRESHOLD: int = 5
-    MAX_INTERVAL_DAYS: int = 180
-    MASTERED_THRESHOLD_DAYS: int = 60
-
-    # LangSmith Monitoring
-    langchain_tracing_v2: str = "true"
+    # Privacy & Telemetry (off by default for private journal entries)
+    enable_ai_tracing: bool = False
+    langchain_tracing_v2: str = "false"
     langchain_api_key: str = ""
-    langchain_project: str = "MindVault"
+    langchain_project: str = "JoY-Journal"
     langchain_endpoint: str = "https://api.smith.langchain.com"
-
-    # Admin access — comma-separated emails allowed into the internal eval dashboard
-    admin_emails: str = ""
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
 
 
 @lru_cache

@@ -31,6 +31,9 @@ frontend/dist/
 # Docker volumes
 pgdata/
 .tokensave
+backend/storage/
+*.db
+.pytest_cache/
 
 # Local debug overlay (VS Code debugpy)
 docker-compose.debug.yml

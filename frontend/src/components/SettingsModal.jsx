@@ -1,290 +1,284 @@
-import { useState, useEffect } from "react";
-import { auth } from "../firebase";
-import { getMe, linkPhone, unlinkPhone } from "../api";
-import { Settings, Key, Shield, LogOut, X, MessageCircle } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { BYOK_STORAGE_KEY, exportEntries, getStoredByokKeys } from "../api";
+import { Check, Download, Key, LogOut, Shield, Sliders, X } from "lucide-react";
 
 export default function SettingsModal({ onClose }) {
-    const [tab, setTab] = useState("general");
-    const [apiKeys, setApiKeys] = useState(() => {
-        try { return JSON.parse(localStorage.getItem("mv_api_keys") || "{}"); } catch { return {}; }
-    });
-    const [saved, setSaved] = useState(false);
-    const user = auth.currentUser;
-
-    // WhatsApp linking
-    const [phone, setPhone] = useState("");
-    const [linkedPhone, setLinkedPhone] = useState(null);
-    const [phoneStatus, setPhoneStatus] = useState(null); // { type: "ok"|"error", text }
-    const [phoneBusy, setPhoneBusy] = useState(false);
-
-    useEffect(() => {
-        getMe()
-            .then(data => setLinkedPhone(data.phone_number || null))
-            .catch(() => { /* non-fatal — the field just starts empty */ });
-    }, []);
-
-    const savePhone = async () => {
-        setPhoneBusy(true);
-        setPhoneStatus(null);
-        try {
-            const data = await linkPhone(phone);
-            setLinkedPhone(data.phone_number);
-            setPhone("");
-            setPhoneStatus({ type: "ok", text: "Linked. Message the bot on WhatsApp to start." });
-        } catch (err) {
-            setPhoneStatus({
-                type: "error",
-                text: err.response?.data?.detail || "Couldn't link that number.",
-            });
-        } finally {
-            setPhoneBusy(false);
-        }
-    };
-
-    const removePhone = async () => {
-        setPhoneBusy(true);
-        setPhoneStatus(null);
-        try {
-            await unlinkPhone();
-            setLinkedPhone(null);
-            setPhoneStatus({ type: "ok", text: "Number removed." });
-        } catch {
-            setPhoneStatus({ type: "error", text: "Couldn't remove that number." });
-        } finally {
-            setPhoneBusy(false);
-        }
-    };
+    const [tab, setTab] = useState("byok");
+    const [exporting, setExporting] = useState(false);
+    const [apiKeys, setApiKeys] = useState(() => getStoredByokKeys());
+    const [savedKeys, setSavedKeys] = useState(false);
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
 
     const saveKeys = () => {
-        localStorage.setItem("mv_api_keys", JSON.stringify(apiKeys));
-        setSaved(true); setTimeout(() => setSaved(false), 2000);
+        localStorage.setItem(BYOK_STORAGE_KEY, JSON.stringify(apiKeys));
+        setSavedKeys(true);
+        setTimeout(() => setSavedKeys(false), 2000);
+    };
+
+    const handleExport = async (format) => {
+        setExporting(true);
+        try {
+            const blob = await exportEntries(format);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = format === "markdown" ? "joy-journal-export.md" : "joy-journal-export.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } finally {
+            setExporting(false);
+        }
     };
 
     const overlay = {
-        position: "fixed", inset: 0,
+        position: "fixed",
+        inset: 0,
         background: "rgba(0,0,0,0.4)",
         backdropFilter: "blur(4px)",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 1000, fontFamily: "var(--font, 'Inter', sans-serif)"
-    };
-    
-    const modal = {
-        background: "var(--bg, #f5f4f1)", 
-        borderRadius: 20, 
-        width: "90%", maxWidth: 640, minHeight: 400, 
-        boxShadow: "0 24px 60px rgba(0,0,0,0.15)", 
-        display: "flex", overflow: "hidden"
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 1000,
     };
 
-    const navBtn = active => ({
-        display: "flex", alignItems: "center", gap: 12,
-        width: "100%", padding: "10px 16px",
-        border: "none", borderRadius: 12,
-        cursor: "pointer", fontSize: 13, fontWeight: 500,
-        background: active ? "var(--accent-light, rgba(148, 78, 135, 0.08))" : "transparent",
-        color: active ? "var(--accent, #944E87)" : "var(--text-muted, #6b6b6b)",
+    const modal = {
+        background: "var(--bg, #f5f4f1)",
+        borderRadius: 20,
+        width: "92%",
+        maxWidth: 660,
+        minHeight: 420,
+        boxShadow: "0 24px 60px rgba(0,0,0,0.15)",
+        display: "flex",
+        overflow: "hidden",
+    };
+
+    const navBtn = (active) => ({
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        width: "100%",
+        padding: "10px 14px",
+        border: "none",
+        borderRadius: 12,
+        cursor: "pointer",
+        fontSize: 13,
+        fontWeight: 500,
+        background: active ? "var(--accent-light)" : "transparent",
+        color: active ? "var(--accent)" : "var(--text-muted)",
         marginBottom: 6,
-        transition: "all 0.2s ease"
     });
 
-    const row = {
-        display: "flex", justifyContent: "space-between", alignItems: "center",
-        padding: "16px 0", borderBottom: "1px solid var(--border, #e8e5e0)",
-        fontSize: 13, color: "var(--text-dark, #1a1a1a)"
+    const inputStyle = {
+        width: "100%",
+        padding: "9px 12px",
+        border: "1px solid var(--border)",
+        borderRadius: 10,
+        fontSize: 13,
+        background: "#fafafa",
     };
 
-    const inpLabel = {
-        fontSize: 11, fontWeight: 700, display: "block", marginBottom: 8,
-        color: "var(--text-muted, #6b6b6b)", textTransform: "uppercase", letterSpacing: 0.5
-    };
-
-    const inp = {
-        width: "100%", padding: "12px 16px",
-        border: "1px solid var(--border, #e8e5e0)",
-        borderRadius: 12, fontSize: 13, outline: "none",
-        fontFamily: "inherit", background: "var(--hover-fill, #f0eeeb)",
-        color: "var(--text-dark, #1a1a1a)", transition: "all 0.2s ease"
+    const labelStyle = {
+        fontSize: 11,
+        fontWeight: 700,
+        display: "block",
+        marginBottom: 5,
+        color: "var(--text-muted)",
+        textTransform: "uppercase",
     };
 
     return (
-        <div style={overlay} onClick={e => e.target === e.currentTarget && onClose()}>
-            <div className="settings-modal" style={modal}>
-                {/* Sidebar */}
-                <div className="settings-sidebar" style={{ width: 220, padding: 24, paddingRight: 16, borderRight: "1px solid var(--border, #e8e5e0)", flexShrink: 0, display: "flex", flexDirection: "column", background: "var(--bg, #f5f4f1)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
-                        <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-dark, #1a1a1a)" }}>Settings</span>
-                        <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted, #6b6b6b)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <X size={18} strokeWidth={2} />
+        <div style={overlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
+            <div style={modal}>
+                <div
+                    style={{
+                        width: 210,
+                        padding: 24,
+                        borderRight: "1px solid var(--border)",
+                        display: "flex",
+                        flexDirection: "column",
+                    }}
+                >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+                        <span style={{ fontSize: 14, fontWeight: 700 }}>Settings</span>
+                        <button
+                            onClick={onClose}
+                            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
+                        >
+                            <X size={18} />
                         </button>
                     </div>
 
-                    <button style={navBtn(tab === "general")} onClick={() => setTab("general")}>
-                        <Settings size={18} strokeWidth={2} /> General
+                    <button style={navBtn(tab === "byok")} onClick={() => setTab("byok")}>
+                        <Key size={17} /> AI Keys (BYOK)
                     </button>
-                    <button style={navBtn(tab === "api")} onClick={() => setTab("api")}>
-                        <Key size={18} strokeWidth={2} /> API Keys
+                    <button style={navBtn(tab === "privacy")} onClick={() => setTab("privacy")}>
+                        <Shield size={17} /> Privacy & Data
                     </button>
-                    <button style={navBtn(tab === "preferences")} onClick={() => setTab("preferences")}>
-                        <Shield size={18} strokeWidth={2} /> Preferences
+                    <button
+                        style={navBtn(false)}
+                        onClick={() => {
+                            onClose();
+                            navigate("/onboarding");
+                        }}
+                    >
+                        <Sliders size={17} /> Journaling Profile
                     </button>
-                    
+
                     <div style={{ marginTop: "auto" }}>
-                        <button 
+                        <button
                             onClick={async () => {
-                                try { await auth.signOut(); onClose(); } 
-                                catch (err) { console.error("Logout failed:", err); }
+                                await logout();
+                                onClose();
                             }}
-                            style={{ 
-                                ...navBtn(false), 
-                                color: "#EF4444", 
-                                marginTop: 12,
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 12
-                            }}
-                            onMouseOver={e => e.currentTarget.style.background = "rgba(239, 68, 68, 0.05)"}
-                            onMouseOut={e => e.currentTarget.style.background = "transparent"}
+                            style={{ ...navBtn(false), color: "#EF4444" }}
                         >
-                            <LogOut size={18} strokeWidth={2} /> Sign Out
+                            <LogOut size={17} /> Sign Out
                         </button>
                     </div>
                 </div>
 
-                {/* Main Content Area */}
-                <div className="settings-content" style={{ flex: 1, padding: "40px 48px", overflowY: "auto", background: "var(--card-bg, #ffffff)" }}>
-                    {tab === "general" && <>
-                        <h2 style={{ fontWeight: 700, fontSize: 18, color: "var(--text-dark, #1a1a1a)", margin: "0 0 6px 0" }}>Account Settings</h2>
-                        <p style={{ color: "var(--text-muted, #6b6b6b)", fontSize: 13, marginBottom: 32, margin: 0 }}>Manage your account details and profile.</p>
-                        
-                        <div style={{ marginTop: 24 }}>
-                            <div style={row}>
-                                <span style={{ color: "var(--text-muted, #6b6b6b)" }}>Username</span>
-                                <span style={{ fontWeight: 600 }}>{user?.displayName || "vinny"}</span>
-                            </div>
-                            <div style={row}>
-                                <span style={{ color: "var(--text-muted, #6b6b6b)" }}>Email</span>
-                                <span style={{ fontWeight: 600 }}>{user?.email || "vinny@gmail.com"}</span>
-                            </div>
-                        </div>
-
-                        {/* WhatsApp linking */}
-                        <div style={{ marginTop: 36 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                                <MessageCircle size={16} strokeWidth={2} style={{ color: "var(--accent, #944E87)" }} />
-                                <h3 style={{ fontWeight: 700, fontSize: 14, color: "var(--text-dark, #1a1a1a)", margin: 0 }}>
-                                    WhatsApp
-                                </h3>
-                            </div>
-                            <p style={{ color: "var(--text-muted, #6b6b6b)", fontSize: 12, margin: "0 0 16px 0", lineHeight: 1.5 }}>
-                                Link your number to save notes and ask questions from WhatsApp.
+                <div style={{ flex: 1, padding: 28, background: "var(--card-bg, #fff)", overflowY: "auto" }}>
+                    {tab === "byok" ? (
+                        <div>
+                            <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>Bring Your Own Key (BYOK)</h3>
+                            <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 18, lineHeight: 1.5 }}>
+                                Keys stay in your browser’s <code>localStorage</code> and are sent only when you trigger an opt-in AI feature (never stored in the journal database).
                             </p>
 
-                            {linkedPhone ? (
-                                <div style={{ ...row, borderBottom: "none" }}>
-                                    <span style={{ fontWeight: 600 }}>{linkedPhone}</span>
-                                    <button
-                                        onClick={removePhone}
-                                        disabled={phoneBusy}
-                                        style={{
-                                            background: "none", border: "1px solid var(--border, #e8e5e0)",
-                                            borderRadius: 20, padding: "6px 14px", fontSize: 12,
-                                            fontWeight: 600, color: "#EF4444",
-                                            cursor: phoneBusy ? "default" : "pointer",
-                                            opacity: phoneBusy ? 0.6 : 1,
-                                        }}
-                                    >
-                                        Remove
-                                    </button>
-                                </div>
-                            ) : (
-                                <div style={{ display: "flex", gap: 10 }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                                <div>
+                                    <label style={labelStyle}>Groq API Key (Fast LLM & Voice Whisper)</label>
                                     <input
-                                        style={{ ...inp, flex: 1 }}
-                                        type="tel"
-                                        placeholder="+91 89555 58388"
-                                        value={phone}
-                                        onChange={e => setPhone(e.target.value)}
-                                        onKeyDown={e => { if (e.key === "Enter" && phone.trim()) savePhone(); }}
+                                        type="password"
+                                        placeholder="gsk_..."
+                                        value={apiKeys.groq || ""}
+                                        onChange={(e) => setApiKeys((p) => ({ ...p, groq: e.target.value }))}
+                                        style={inputStyle}
                                     />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}>Gemini API Key (LLM, Embeddings & Future Vision OCR)</label>
+                                    <input
+                                        type="password"
+                                        placeholder="AIza..."
+                                        value={apiKeys.gemini || ""}
+                                        onChange={(e) => setApiKeys((p) => ({ ...p, gemini: e.target.value }))}
+                                        style={inputStyle}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}>OpenAI API Key (Optional LLM / Embeddings)</label>
+                                    <input
+                                        type="password"
+                                        placeholder="sk-..."
+                                        value={apiKeys.openai || ""}
+                                        onChange={(e) => setApiKeys((p) => ({ ...p, openai: e.target.value }))}
+                                        style={inputStyle}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}>Jina AI Key (Optional Embeddings)</label>
+                                    <input
+                                        type="password"
+                                        placeholder="jina_..."
+                                        value={apiKeys.jina || ""}
+                                        onChange={(e) => setApiKeys((p) => ({ ...p, jina: e.target.value }))}
+                                        style={inputStyle}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}>Sarvam AI Key (Optional Indic Fallback)</label>
+                                    <input
+                                        type="password"
+                                        placeholder="sarvam key"
+                                        value={apiKeys.sarvam || ""}
+                                        onChange={(e) => setApiKeys((p) => ({ ...p, sarvam: e.target.value }))}
+                                        style={inputStyle}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 12 }}>
+                                <button
+                                    onClick={saveKeys}
+                                    style={{
+                                        padding: "9px 18px",
+                                        borderRadius: 10,
+                                        border: "none",
+                                        background: "var(--accent)",
+                                        color: "#fff",
+                                        fontWeight: 600,
+                                        fontSize: 13,
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    Save Keys Locally
+                                </button>
+                                {savedKeys && (
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#059669" }}>
+                                        <Check size={15} /> Saved
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>Privacy & Your Data</h3>
+                            <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 24, lineHeight: 1.5 }}>
+                                Signed in as <strong>{user?.email}</strong>. Entries are private by default and never sent to external telemetry.
+                            </p>
+
+                            <div style={{ borderTop: "1px solid var(--border)", paddingTop: 20 }}>
+                                <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 12 }}>
+                                    Export Your Journal
+                                </div>
+                                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                                     <button
-                                        onClick={savePhone}
-                                        disabled={phoneBusy || !phone.trim()}
+                                        disabled={exporting}
+                                        onClick={() => handleExport("markdown")}
                                         style={{
-                                            padding: "12px 22px",
-                                            background: "var(--accent, #944E87)", color: "#fff",
-                                            border: "none", borderRadius: 24,
-                                            fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
-                                            cursor: (phoneBusy || !phone.trim()) ? "default" : "pointer",
-                                            opacity: (phoneBusy || !phone.trim()) ? 0.5 : 1,
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: 8,
+                                            padding: "10px 16px",
+                                            borderRadius: 10,
+                                            border: "1px solid var(--border)",
+                                            background: "#fff",
+                                            cursor: "pointer",
+                                            fontSize: 13,
+                                            fontWeight: 500,
                                         }}
                                     >
-                                        {phoneBusy ? "Linking…" : "Link"}
+                                        <Download size={15} /> Export Markdown
+                                    </button>
+                                    <button
+                                        disabled={exporting}
+                                        onClick={() => handleExport("json")}
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: 8,
+                                            padding: "10px 16px",
+                                            borderRadius: 10,
+                                            border: "none",
+                                            background: "var(--accent)",
+                                            color: "#fff",
+                                            cursor: "pointer",
+                                            fontSize: 13,
+                                            fontWeight: 500,
+                                        }}
+                                    >
+                                        <Download size={15} /> Export JSON
                                     </button>
                                 </div>
-                            )}
-
-                            {phoneStatus && (
-                                <p style={{
-                                    fontSize: 12, marginTop: 12, marginBottom: 0,
-                                    color: phoneStatus.type === "ok" ? "#16A34A" : "#EF4444",
-                                }}>
-                                    {phoneStatus.text}
-                                </p>
-                            )}
+                            </div>
                         </div>
-                    </>}
-
-                    {tab === "api" && <>
-                        <h2 style={{ fontWeight: 700, fontSize: 18, color: "var(--text-dark, #1a1a1a)", margin: "0 0 6px 0" }}>API Configuration</h2>
-                        <p style={{ color: "var(--text-muted, #6b6b6b)", fontSize: 13, margin: "0 0 32px 0" }}>Custom provider keys for AI features.</p>
-                        
-                        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                            {[
-                                { label: "GROQ API KEY", key: "groq", ph: "Enter your Groq key" },
-                                { label: "SARVAM API KEY", key: "sarvam", ph: "Enter your Sarvam key" },
-                                { label: "JINA AI API KEY", key: "jina", ph: "Enter your Jina AI key" },
-                            ].map(({ label, key, ph }) => (
-                                <div key={key}>
-                                    <label style={inpLabel}>{label}</label>
-                                    <input 
-                                        style={inp} 
-                                        type="password" 
-                                        placeholder={ph}
-                                        value={apiKeys[key] || ""} 
-                                        onChange={e => setApiKeys(k => ({ ...k, [key]: e.target.value }))} 
-                                    />
-                                </div>
-                            ))}
-                        </div>
-
-                        <button 
-                            onClick={saveKeys}
-                            style={{ 
-                                padding: "12px 24px", 
-                                background: "var(--accent, #944E87)", 
-                                color: "#fff", 
-                                border: "none", 
-                                borderRadius: 24, 
-                                fontSize: 13, 
-                                fontWeight: 600, 
-                                cursor: "pointer", 
-                                marginTop: 24,
-                                transition: "opacity 0.2s"
-                            }}
-                            onMouseOver={e => e.currentTarget.style.opacity = 0.9}
-                            onMouseOut={e => e.currentTarget.style.opacity = 1}
-                        >
-                            {saved ? "✓ Saved" : "Save Keys"}
-                        </button>
-                    </>}
-
-                    {tab === "preferences" && <>
-                        <h2 style={{ fontWeight: 700, fontSize: 18, color: "var(--text-dark, #1a1a1a)", margin: "0 0 6px 0" }}>Preferences</h2>
-                        <p style={{ color: "var(--text-muted, #6b6b6b)", fontSize: 13, margin: "0 0 32px 0" }}>Application settings and customizations.</p>
-                        <div style={{ color: "var(--text-muted, #6b6b6b)", fontSize: 13, fontStyle: "italic" }}>
-                            Preference options coming soon.
-                        </div>
-                    </>}
+                    )}
                 </div>
             </div>
         </div>

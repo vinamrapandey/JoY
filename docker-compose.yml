@@ -1,17 +1,17 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: mindvault-db
+    container_name: joyjournal-db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-mindvault}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindvault}
-      POSTGRES_DB: ${POSTGRES_DB:-mindvault}
+      POSTGRES_USER: ${POSTGRES_USER:-joyjournal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-joyjournal}
+      POSTGRES_DB: ${POSTGRES_DB:-joyjournal}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U mindvault" ]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-joyjournal}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -20,27 +20,26 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: mindvault-backend
+    container_name: joyjournal-backend
     ports:
       - "8000:8000"
     env_file:
       - .env
     environment:
-      # Override the .env value: inside the network the DB is reachable at
-      # host "postgres", not "localhost".
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-mindvault}:${POSTGRES_PASSWORD:-mindvault}@postgres:5432/${POSTGRES_DB:-mindvault}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-joyjournal}:${POSTGRES_PASSWORD:-joyjournal}@postgres:5432/${POSTGRES_DB:-joyjournal}
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - ./backend:/app
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+      - mediadata:/app/storage/media
+    command: sh -c "alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: mindvault-frontend
+    container_name: joyjournal-frontend
     ports:
       - "5173:5173"
     env_file:
@@ -54,3 +53,4 @@ services:
 
 volumes:
   pgdata:
+  mediadata:
