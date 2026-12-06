@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { getProfile } from "./api";
+import HyggeCoverCard from "./components/ui/HyggeCoverCard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import SettingsModal from "./components/SettingsModal";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -251,6 +252,9 @@ function AuthenticatedLayout() {
     const [moreOpen, setMoreOpen] = useState(false);
     const [profileChecked, setProfileChecked] = useState(false);
     const [needsOnboarding, setNeedsOnboarding] = useState(false);
+    const [enteredSession, setEnteredSession] = useState(
+        () => sessionStorage.getItem("joy_session_entered") === "1"
+    );
 
     useEffect(() => {
         if (!user) return;
@@ -259,6 +263,27 @@ function AuthenticatedLayout() {
             .catch(() => {})
             .finally(() => setProfileChecked(true));
     }, [user]);
+
+    if (!enteredSession) {
+        const todayLabel = new Date().toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+        });
+        return (
+            <HyggeCoverCard
+                title="JoY"
+                overlayText="Let your thoughts cozy up on the pages of your journal"
+                footerLabel="Daily Check-in"
+                footerRight={todayLabel}
+                ctaLabel="Start Journaling"
+                onAction={() => {
+                    sessionStorage.setItem("joy_session_entered", "1");
+                    setEnteredSession(true);
+                }}
+            />
+        );
+    }
 
     return (
         <div className="app-layout">

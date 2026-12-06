@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { BookHeart, Lock } from "lucide-react";
+import HyggeCoverCard from "../components/ui/HyggeCoverCard";
 
 const GOOGLE_SVG = (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -41,6 +41,7 @@ export default function LoginPage() {
                 if (!form.username.trim()) throw new Error("Name is required");
                 await registerWithCredentials(form.username.trim(), form.email, form.password);
             }
+            sessionStorage.setItem("joy_session_entered", "1");
             navigate("/");
         } catch (e) {
             setError(clean(e.message));
@@ -53,142 +54,83 @@ export default function LoginPage() {
         setError("");
         try {
             await loginWithGoogle();
+            sessionStorage.setItem("joy_session_entered", "1");
             navigate("/");
         } catch (e) {
             setError(clean(e.message));
         }
     };
 
+    if (!isFirebaseConfigured && devAuthEnabled) {
+        return (
+            <HyggeCoverCard
+                title="JoY"
+                overlayText="Let your thoughts cozy up on the pages of your journal"
+                footerLabel="Personal Journal"
+                footerRight="Private"
+                ctaLabel="Start Journaling"
+                onAction={() => {
+                    loginLocalDev();
+                    sessionStorage.setItem("joy_session_entered", "1");
+                    navigate("/");
+                }}
+            />
+        );
+    }
+
     return (
-        <div className="login-screen-layout">
-            <div className="login-form-area">
-                <div style={{ maxWidth: 390, width: "100%" }}>
-                    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 14, color: "var(--accent)", fontWeight: 700, fontSize: 13, letterSpacing: "0.06em" }}>
-                        <BookHeart size={18} /> JOY JOURNAL
-                    </div>
-
-                    <h1 className="joy-serif" style={{ fontSize: "2.15rem", fontWeight: 500, lineHeight: 1.15, marginBottom: 8 }}>
-                        {tab === "signin" ? "A quiet space for your thoughts." : "Begin your personal journal."}
-                    </h1>
-                    <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 24, lineHeight: 1.55 }}>
-                        Write freely, check in with your mood, and reflect at your own pace—with private-by-default AI.
-                    </p>
-
-                    {!isFirebaseConfigured && devAuthEnabled && (
-                        <div className="joy-card" style={{ background: "var(--bg)", marginBottom: 20 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                <Lock size={14} color="var(--accent)" /> Local Preview Mode
-                            </div>
-                            <p style={{ fontSize: 13, color: "var(--text-secondary)", marginBottom: 14, lineHeight: 1.5 }}>
-                                Firebase sign-in is deferred for later. Enter your local journal right away to write, explore insights, and test BYOK AI.
-                            </p>
-                            <button
-                                type="button"
-                                className="joy-btn joy-btn--primary"
-                                style={{ width: "100%" }}
-                                onClick={() => {
-                                    loginLocalDev();
-                                    navigate("/");
-                                }}
-                            >
-                                Start Journaling
-                            </button>
-                        </div>
-                    )}
-
-                    {isFirebaseConfigured && (
-                        <>
-                            <div style={{ display: "flex", gap: 20, marginBottom: 20, borderBottom: "1px solid var(--border)" }}>
-                                {["signin", "signup"].map((mode) => (
-                                    <button
-                                        key={mode}
-                                        type="button"
-                                        onClick={() => {
-                                            setTab(mode);
-                                            setError("");
-                                        }}
-                                        style={{
-                                            paddingBottom: 10,
-                                            background: "none",
-                                            border: "none",
-                                            borderBottom: tab === mode ? "2px solid var(--accent)" : "2px solid transparent",
-                                            cursor: "pointer",
-                                            fontWeight: 600,
-                                            fontSize: 13,
-                                            color: tab === mode ? "var(--accent)" : "var(--text-muted)",
-                                            marginBottom: -1,
-                                        }}
-                                    >
-                                        {mode === "signin" ? "Sign In" : "Create Account"}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                                {tab === "signup" && (
-                                    <input
-                                        className="joy-input"
-                                        placeholder="Your Name"
-                                        value={form.username}
-                                        onChange={upd("username")}
-                                    />
-                                )}
-                                <input
-                                    className="joy-input"
-                                    placeholder="you@example.com"
-                                    type="email"
-                                    value={form.email}
-                                    onChange={upd("email")}
-                                />
-                                <input
-                                    className="joy-input"
-                                    placeholder="Password"
-                                    type="password"
-                                    value={form.password}
-                                    onChange={upd("password")}
-                                />
-                                {tab === "signup" && (
-                                    <input
-                                        className="joy-input"
-                                        placeholder="Confirm Password"
-                                        type="password"
-                                        value={form.confirm}
-                                        onChange={upd("confirm")}
-                                    />
-                                )}
-
-                                {error && (
-                                    <div style={{ background: "#FEF2F2", border: "1px solid #FECACA", color: "#DC2626", borderRadius: 12, padding: "10px 14px", fontSize: 13 }}>
-                                        {error}
-                                    </div>
-                                )}
-
-                                <button type="button" onClick={submit} disabled={loading} className="joy-btn joy-btn--primary" style={{ marginTop: 4 }}>
-                                    {loading ? "Please wait..." : tab === "signin" ? "Sign In" : "Create Private Journal"}
-                                </button>
-
-                                <button type="button" onClick={googleAuth} disabled={loading} className="joy-btn">
-                                    {GOOGLE_SVG} {tab === "signin" ? "Continue with Google" : "Sign up with Google"}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </div>
+        <HyggeCoverCard
+            title="JoY"
+            overlayText="Let your thoughts cozy up on the pages of your journal"
+            footerLabel={tab === "signin" ? "Welcome Back" : "New Journal"}
+            footerRight="Private"
+        >
+            <div style={{ display: "flex", gap: 16, borderBottom: "1px solid var(--border)" }}>
+                {["signin", "signup"].map((mode) => (
+                    <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                            setTab(mode);
+                            setError("");
+                        }}
+                        style={{
+                            paddingBottom: 8,
+                            background: "none",
+                            border: "none",
+                            borderBottom: tab === mode ? "2px solid var(--accent)" : "2px solid transparent",
+                            cursor: "pointer",
+                            fontWeight: 600,
+                            fontSize: 13,
+                            color: tab === mode ? "var(--text-primary)" : "var(--text-muted)",
+                            marginBottom: -1,
+                        }}
+                    >
+                        {mode === "signin" ? "Sign In" : "Create Account"}
+                    </button>
+                ))}
             </div>
 
-            <div className="login-illustration-area">
-                <div className="joy-card" style={{ maxWidth: 400, padding: 30 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.05em", color: "var(--accent)", textTransform: "uppercase" }}>
-                        Evening Reflection · Gentle
-                    </span>
-                    <h2 className="joy-serif" style={{ fontSize: "1.55rem", fontWeight: 400, marginTop: 12, marginBottom: 14, lineHeight: 1.35 }}>
-                        “What is one ordinary moment from today you would like to remember a year from now?”
-                    </h2>
-                    <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.65 }}>
-                        Warm paper, thoughtful prompts, quiet mood tracking, and memories that belong strictly to you.
-                    </p>
-                </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {tab === "signup" && (
+                    <input className="joy-input" placeholder="Your Name" value={form.username} onChange={upd("username")} />
+                )}
+                <input className="joy-input" placeholder="you@example.com" type="email" value={form.email} onChange={upd("email")} />
+                <input className="joy-input" placeholder="Password" type="password" value={form.password} onChange={upd("password")} />
+                {tab === "signup" && (
+                    <input className="joy-input" placeholder="Confirm Password" type="password" value={form.confirm} onChange={upd("confirm")} />
+                )}
+
+                {error && <div style={{ color: "#DC2626", fontSize: 12 }}>{error}</div>}
+
+                <button type="button" onClick={submit} disabled={loading} className="joy-btn joy-btn--hygge" style={{ minHeight: 48 }}>
+                    {loading ? "Please wait..." : "Start Journaling"}
+                </button>
+
+                <button type="button" onClick={googleAuth} disabled={loading} className="joy-btn">
+                    {GOOGLE_SVG} Continue with Google
+                </button>
             </div>
-        </div>
+        </HyggeCoverCard>
     );
 }
