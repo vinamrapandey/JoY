@@ -35,8 +35,20 @@ export default function WritePage() {
     const [seenPromptIds, setSeenPromptIds] = useState([]);
     const [loadingPrompt, setLoadingPrompt] = useState(false);
 
-    const [title, setTitle] = useState("");
-    const [content, setContent] = useState("");
+    const [title, setTitle] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem("joy_draft_v1") || "{}").title || "";
+        } catch {
+            return "";
+        }
+    });
+    const [content, setContent] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem("joy_draft_v1") || "{}").content || "";
+        } catch {
+            return "";
+        }
+    });
     const [attachments, setAttachments] = useState([]);
     const [uploading, setUploading] = useState(false);
     const [transcribing, setTranscribing] = useState(false);
@@ -86,6 +98,18 @@ export default function WritePage() {
         },
         [mood, questionIntensity, availableMinutes]
     );
+
+    useEffect(() => {
+        try {
+            if (title || content) {
+                localStorage.setItem("joy_draft_v1", JSON.stringify({ title, content }));
+            } else {
+                localStorage.removeItem("joy_draft_v1");
+            }
+        } catch {
+            // Ignore storage quota errors
+        }
+    }, [title, content]);
 
     useEffect(() => {
         if (showPrompt) {
@@ -163,6 +187,7 @@ export default function WritePage() {
                 allow_ai_processing: allowAi,
                 media_ids: attachments.map((a) => a.id),
             });
+            localStorage.removeItem("joy_draft_v1");
             setSavedFeedback(true);
             setTimeout(() => navigate(`/entry/${created.id}`), 350);
         } catch (err) {
