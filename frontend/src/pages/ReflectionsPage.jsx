@@ -1,6 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { deleteReflection, generateReflection, getMoodStats, listReflections } from "../api";
-import { Calendar, Sparkles, Trash2 } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Sparkles, Trash2 } from "lucide-react";
+
+const MOOD_EMOJI = {
+    calm: "😌",
+    grateful: "🙏",
+    hopeful: "🌱",
+    energized: "⚡",
+    tired: "😴",
+    anxious: "😰",
+    overwhelmed: "😵",
+    sad: "😔",
+};
 
 export default function ReflectionsPage() {
     const today = new Date().toISOString().slice(0, 10);
@@ -13,11 +24,38 @@ export default function ReflectionsPage() {
     const [endDate, setEndDate] = useState(today);
     const [generating, setGenerating] = useState(false);
     const [error, setError] = useState("");
+    const [calMonth, setCalMonth] = useState(() => {
+        const d = new Date();
+        return new Date(d.getFullYear(), d.getMonth(), 1);
+    });
 
     const loadAll = () => {
-        getMoodStats(30).then(setStats).catch(() => {});
+        getMoodStats(90).then(setStats).catch(() => {});
         listReflections().then(setReports).catch(() => {});
     };
+
+    const moodByDate = useMemo(() => {
+        const map = {};
+        for (const pt of stats?.timeline || []) {
+            if (pt.entry_date && pt.mood) {
+                map[pt.entry_date] = pt.mood;
+            }
+        }
+        return map;
+    }, [stats]);
+
+    const calendarCells = useMemo(() => {
+        const year = calMonth.getFullYear();
+        const month = calMonth.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = Array(firstDay).fill(null);
+        for (let day = 1; day <= daysInMonth; day++) {
+            const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            cells.push({ day, iso, mood: moodByDate[iso] || null });
+        }
+        return cells;
+    }, [calMonth, moodByDate]);
 
     useEffect(() => {
         loadAll();
@@ -92,7 +130,7 @@ export default function ReflectionsPage() {
                     </div>
 
                     {Object.keys(stats.mood_counts || {}).length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
                             {Object.entries(stats.mood_counts).map(([mood, count]) => (
                                 <span
                                     key={mood}
@@ -106,11 +144,72 @@ export default function ReflectionsPage() {
                                         textTransform: "capitalize",
                                     }}
                                 >
-                                    {mood}: {count}
+                                    {MOOD_EMOJI[mood] || ""} {mood}: {count}
                                 </span>
                             ))}
                         </div>
                     )}
+
+                    {/* Monthly Mood Calendar (Pixel Journal inspired) */}
+                    <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                            <span style={{ fontSize: 15, fontWeight: 700 }}>
+                                {calMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+                            </span>
+                            <div style={{ display: "flex", gap: 6 }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setCalMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+                                    className="joy-btn joy-btn--sm"
+                                    style={{ padding: 6 }}
+                                    aria-label="Previous month"
+                                >
+                                    <ChevronLeft size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCalMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+                                    className="joy-btn joy-btn--sm"
+                                    style={{ padding: 6 }}
+                                    aria-label="Next month"
+                                >
+                                    <ChevronRight size={16} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, textAlign: "center" }}>
+                            {["S", "M", "T", "W", "T", "F", "S"].map((lbl, idx) => (
+                                <div key={idx} style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", paddingBottom: 4 }}>
+                                    {lbl}
+                                </div>
+                            ))}
+                            {calendarCells.map((cell, idx) =>
+                                cell ? (
+                                    <div
+                                        key={cell.iso}
+                                        title={cell.mood ? `${cell.iso}: ${cell.mood}` : cell.iso}
+                                        style={{
+                                            minHeight: 38,
+                                            borderRadius: 10,
+                                            background: cell.mood ? "var(--accent-light)" : "var(--bg-secondary)",
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            fontSize: cell.mood ? 16 : 12,
+                                            color: "var(--text-secondary)",
+                                            fontWeight: 500,
+                                        }}
+                                    >
+                                        {cell.mood ? MOOD_EMOJI[cell.mood] || cell.day : cell.day}
+                                    </div>
+                                ) : (
+                                    <div key={`empty-${idx}`} />
+                                )
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
 

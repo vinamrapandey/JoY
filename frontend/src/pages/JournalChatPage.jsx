@@ -140,8 +140,8 @@ export default function JournalChatPage() {
             )}
 
             {tab === "chat" ? (
-                <div style={{ display: "grid", gridTemplateColumns: "240px 1fr", gap: 16, alignItems: "start" }}>
-                    <div style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 14, padding: 14 }}>
+                <div className="joy-chat-layout">
+                    <div className="joy-card" style={{ padding: 14 }}>
                         <button
                             onClick={() => {
                                 setActiveSessionId(null);
@@ -203,7 +203,7 @@ export default function JournalChatPage() {
                         </div>
                     </div>
 
-                    <div style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 16, padding: 20, minHeight: 420, display: "flex", flexDirection: "column" }}>
+                    <div className="joy-card" style={{ minHeight: 380, display: "flex", flexDirection: "column" }}>
                         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12, marginBottom: 16 }}>
                             {messages.length === 0 ? (
                                 <div style={{ color: "var(--text-muted)", fontSize: 14, padding: 20 }}>

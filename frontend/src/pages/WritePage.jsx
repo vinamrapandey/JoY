@@ -3,17 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { createEntry, deleteMedia, getProfile, recommendPrompt, transcribeVoice, uploadMedia } from "../api";
 import AuthenticatedImage from "../components/AuthenticatedImage";
 import RichTextEditor from "../components/RichTextEditor";
-import { Mic, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { Calendar, Image as ImageIcon, Mic, RefreshCw, Smile, Sparkles, Trash2, X } from "lucide-react";
 
 const MOODS = [
-    { value: "calm", label: "Calm" },
-    { value: "grateful", label: "Grateful" },
-    { value: "hopeful", label: "Hopeful" },
-    { value: "energized", label: "Energized" },
-    { value: "tired", label: "Tired" },
-    { value: "anxious", label: "Anxious" },
-    { value: "overwhelmed", label: "Overwhelmed" },
-    { value: "sad", label: "Sad" },
+    { value: "calm", label: "Calm", emoji: "😌" },
+    { value: "grateful", label: "Grateful", emoji: "🙏" },
+    { value: "hopeful", label: "Hopeful", emoji: "🌱" },
+    { value: "energized", label: "Energized", emoji: "⚡" },
+    { value: "tired", label: "Tired", emoji: "😴" },
+    { value: "anxious", label: "Anxious", emoji: "😰" },
+    { value: "overwhelmed", label: "Overwhelmed", emoji: "😵" },
+    { value: "sad", label: "Sad", emoji: "😔" },
 ];
 
 const TIME_OPTIONS = [2, 5, 15];
@@ -22,6 +22,13 @@ const INTENSITIES = [
     { value: "reflective", label: "Reflective" },
     { value: "deep", label: "Deep" },
 ];
+
+function formatReadableDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
 
 export default function WritePage() {
     const navigate = useNavigate();
@@ -33,7 +40,8 @@ export default function WritePage() {
     const [moodNote, setMoodNote] = useState("");
     const [availableMinutes, setAvailableMinutes] = useState(5);
     const [questionIntensity, setQuestionIntensity] = useState("reflective");
-    const [freeWriteMode, setFreeWriteMode] = useState(false);
+    const [showCheckin, setShowCheckin] = useState(false);
+    const [showPrompt, setShowPrompt] = useState(true);
 
     const [prompt, setPrompt] = useState(null);
     const [seenPromptIds, setSeenPromptIds] = useState([]);
@@ -50,10 +58,11 @@ export default function WritePage() {
 
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const [savedBanner, setSavedBanner] = useState("");
 
     const startTimeRef = useRef(Date.now());
+    const photoInputRef = useRef(null);
     const audioInputRef = useRef(null);
+    const dateInputRef = useRef(null);
 
     useEffect(() => {
         getProfile()
@@ -90,12 +99,15 @@ export default function WritePage() {
     );
 
     useEffect(() => {
-        if (!freeWriteMode) {
+        if (showPrompt) {
             fetchPrompt([], false);
         }
-    }, [freeWriteMode, fetchPrompt]);
+    }, [showPrompt, fetchPrompt]);
 
-    const handleUploadImage = async (file) => {
+    const handleUploadImage = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
         setUploading(true);
         setError("");
         try {
@@ -130,7 +142,7 @@ export default function WritePage() {
                 setSourceType("voice");
             }
         } catch (err) {
-            setError(err.response?.data?.detail || "Voice transcription failed (requires Groq API key in Settings -> AI Keys).");
+            setError(err.response?.data?.detail || "Voice transcription failed (add Groq key in Settings -> AI Keys).");
         } finally {
             setTranscribing(false);
         }
@@ -139,12 +151,11 @@ export default function WritePage() {
     const handleSave = async (e) => {
         e.preventDefault();
         if (!content || !content.replace(/<[^>]+>/g, "").trim()) {
-            setError("Write a few words before saving your entry.");
+            setError("Write a few words before saving.");
             return;
         }
         setSaving(true);
         setError("");
-        setSavedBanner("");
         try {
             const elapsedSec = Math.max(0, Math.round((Date.now() - startTimeRef.current) / 1000));
             const created = await createEntry({
@@ -154,8 +165,8 @@ export default function WritePage() {
                 mood,
                 mood_intensity: moodIntensity,
                 mood_note: moodNote || null,
-                prompt_id: !freeWriteMode && prompt?.id ? prompt.id : null,
-                prompt_text_snapshot: !freeWriteMode && prompt?.text ? prompt.text : null,
+                prompt_id: showPrompt && prompt?.id ? prompt.id : null,
+                prompt_text_snapshot: showPrompt && prompt?.text ? prompt.text : null,
                 question_intensity: questionIntensity,
                 available_minutes: availableMinutes,
                 writing_duration_sec: elapsedSec,
@@ -163,7 +174,6 @@ export default function WritePage() {
                 allow_ai_processing: allowAi,
                 media_ids: attachments.map((a) => a.id),
             });
-            setSavedBanner("Entry saved privately.");
             navigate(`/entry/${created.id}`);
         } catch (err) {
             setError(err.response?.data?.detail || "Failed to save entry.");
@@ -172,263 +182,40 @@ export default function WritePage() {
         }
     };
 
-    const pillBtn = (active) => ({
-        padding: "7px 14px",
-        borderRadius: 999,
-        border: active ? "1px solid var(--accent)" : "1px solid var(--border)",
-        background: active ? "var(--accent-light)" : "#fff",
-        color: active ? "var(--accent)" : "var(--text-secondary)",
-        fontSize: 12,
-        fontWeight: 600,
-        cursor: "pointer",
-    });
+    const activeMood = MOODS.find((m) => m.value === mood) || MOODS[0];
 
     return (
-        <div style={{ maxWidth: 840, margin: "0 auto", paddingBottom: 60 }}>
-            <div className="page-header" style={{ marginBottom: 20 }}>
-                <div>
-                    <h1 className="page-header-title">Today’s Reflection</h1>
-                    <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4 }}>
-                        Check in with how you feel, choose your depth, and write at your own pace.
-                    </p>
-                </div>
-                <input
-                    type="date"
-                    value={entryDate}
-                    max={todayStr}
-                    onChange={(e) => setEntryDate(e.target.value)}
+        <div className="joy-page" style={{ maxWidth: 740 }}>
+            <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {/* Compact Pixel-Journal-Style Top Action Bar */}
+                <div
                     style={{
-                        padding: "8px 12px",
-                        borderRadius: 10,
-                        border: "1px solid var(--border)",
-                        background: "#fff",
-                        fontSize: 13,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
                     }}
-                />
-            </div>
-
-            {/* Check-in Controls */}
-            <div
-                style={{
-                    background: "var(--card-bg)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 16,
-                    padding: 20,
-                    marginBottom: 20,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 16,
-                }}
-            >
-                <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 8 }}>
-                        How are you arriving today?
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        {MOODS.map((m) => (
-                            <button key={m.value} type="button" style={pillBtn(mood === m.value)} onClick={() => setMood(m.value)}>
-                                {m.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" }}>
-                    <div>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginRight: 10 }}>
-                            Time:
-                        </span>
-                        {TIME_OPTIONS.map((mins) => (
-                            <button
-                                key={mins}
-                                type="button"
-                                style={{ ...pillBtn(availableMinutes === mins), marginRight: 6 }}
-                                onClick={() => setAvailableMinutes(mins)}
-                            >
-                                {mins === 15 ? "15+ min" : `${mins} min`}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginRight: 10 }}>
-                            Depth:
-                        </span>
-                        {INTENSITIES.map((item) => (
-                            <button
-                                key={item.value}
-                                type="button"
-                                style={{ ...pillBtn(questionIntensity === item.value), marginRight: 6 }}
-                                onClick={() => setQuestionIntensity(item.value)}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginRight: 8 }}>
-                            Mood intensity ({moodIntensity}/5):
-                        </span>
+                >
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <input
-                            type="range"
-                            min={1}
-                            max={5}
-                            value={moodIntensity}
-                            onChange={(e) => setMoodIntensity(Number(e.target.value))}
+                            ref={photoInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={handleUploadImage}
+                            style={{ display: "none" }}
                         />
-                    </div>
-                </div>
-
-                <input
-                    type="text"
-                    placeholder="Optional short mood note (e.g., slept late, big presentation ahead)"
-                    value={moodNote}
-                    onChange={(e) => setMoodNote(e.target.value)}
-                    style={{
-                        width: "100%",
-                        padding: "9px 12px",
-                        borderRadius: 10,
-                        border: "1px solid var(--border)",
-                        background: "#fafafa",
-                        fontSize: 13,
-                    }}
-                />
-            </div>
-
-            {/* Prompt Card */}
-            <div
-                style={{
-                    background: "var(--accent-light)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 16,
-                    padding: 20,
-                    marginBottom: 20,
-                }}
-            >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                        {freeWriteMode
-                            ? "Free Write Mode"
-                            : `${questionIntensity} • ${availableMinutes === 15 ? "15+" : availableMinutes} min prompt (${prompt?.source || "curated"})`}
-                    </span>
-                    <div style={{ display: "flex", gap: 8 }}>
-                        {!freeWriteMode && (
-                            <>
-                                <button
-                                    type="button"
-                                    disabled={loadingPrompt}
-                                    onClick={() => fetchPrompt(seenPromptIds, false)}
-                                    style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600 }}
-                                >
-                                    <RefreshCw size={13} /> Swap Prompt
-                                </button>
-                                {aiDefaultEnabled && (
-                                    <button
-                                        type="button"
-                                        disabled={loadingPrompt}
-                                        onClick={() => fetchPrompt(seenPromptIds, true)}
-                                        style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, border: "1px solid var(--accent)", background: "#fff", color: "var(--accent)", cursor: "pointer", fontSize: 12, fontWeight: 600 }}
-                                    >
-                                        <Sparkles size={13} /> Tailor with AI
-                                    </button>
-                                )}
-                            </>
-                        )}
                         <button
                             type="button"
-                            onClick={() => setFreeWriteMode((v) => !v)}
-                            style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600 }}
+                            disabled={uploading}
+                            onClick={() => photoInputRef.current?.click()}
+                            className="joy-btn joy-btn--sm"
+                            style={{ minHeight: 38, padding: "6px 10px" }}
+                            title="Attach Photo"
+                            aria-label="Attach Photo"
                         >
-                            {freeWriteMode ? "Use Guided Prompt" : "Free Write"}
+                            <ImageIcon size={17} />
                         </button>
-                    </div>
-                </div>
-                {!freeWriteMode && (
-                    <p style={{ fontSize: 18, fontWeight: 600, color: "var(--text-primary)", marginTop: 12, lineHeight: 1.45 }}>
-                        {loadingPrompt ? "Choosing a thoughtful prompt..." : prompt?.text || "What is on your mind today?"}
-                    </p>
-                )}
-            </div>
 
-            {/* Entry Form */}
-            <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <input
-                    type="text"
-                    placeholder="Entry title (optional)..."
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    style={{
-                        width: "100%",
-                        padding: "12px 16px",
-                        borderRadius: 12,
-                        border: "1px solid var(--border)",
-                        background: "#fff",
-                        fontSize: 16,
-                        fontWeight: 600,
-                    }}
-                />
-
-                <RichTextEditor
-                    content={content}
-                    onChange={setContent}
-                    placeholder="Write freely—this space is private..."
-                    onUploadImage={handleUploadImage}
-                    uploading={uploading}
-                />
-
-                {attachments.length > 0 && (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
-                        {attachments.map((att) => (
-                            <div
-                                key={att.id}
-                                style={{
-                                    position: "relative",
-                                    borderRadius: 12,
-                                    overflow: "hidden",
-                                    border: "1px solid var(--border)",
-                                    background: "#fff",
-                                }}
-                            >
-                                <AuthenticatedImage
-                                    mediaId={att.id}
-                                    alt={att.original_filename}
-                                    style={{ width: "100%", height: 130, objectFit: "cover", display: "block" }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => handleRemoveAttachment(att.id)}
-                                    title="Remove image"
-                                    style={{
-                                        position: "absolute",
-                                        top: 6,
-                                        right: 6,
-                                        background: "rgba(0,0,0,0.65)",
-                                        color: "#fff",
-                                        border: "none",
-                                        borderRadius: 8,
-                                        padding: 5,
-                                        cursor: "pointer",
-                                    }}
-                                >
-                                    <Trash2 size={14} />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
-                        <input
-                            type="checkbox"
-                            checked={allowAi}
-                            onChange={(e) => setAllowAi(e.target.checked)}
-                        />
-                        Allow optional AI reflection/search on this entry later
-                    </label>
-
-                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                         <input
                             ref={audioInputRef}
                             type="file"
@@ -440,44 +227,280 @@ export default function WritePage() {
                             type="button"
                             disabled={transcribing}
                             onClick={() => audioInputRef.current?.click()}
+                            className="joy-btn joy-btn--sm"
+                            style={{ minHeight: 38, padding: "6px 10px" }}
+                            title="Voice Audio"
+                            aria-label="Voice Audio"
+                        >
+                            <Mic size={17} />
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowCheckin((v) => !v)}
+                            className={`joy-pill ${showCheckin ? "is-active" : ""}`}
+                            style={{ minHeight: 38, padding: "5px 12px" }}
+                        >
+                            <span>{activeMood.emoji}</span>
+                            <span>{activeMood.label}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setAllowAi((v) => !v)}
+                            className={`joy-pill ${allowAi ? "is-active" : ""}`}
+                            style={{ minHeight: 38, padding: "5px 10px" }}
+                            title="Allow optional AI reflection & search on this entry"
+                        >
+                            <Sparkles size={14} />
+                            <span style={{ fontSize: 12 }}>AI {allowAi ? "On" : "Off"}</span>
+                        </button>
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={saving}
+                        className="joy-btn joy-btn--primary"
+                        style={{ minHeight: 38, padding: "7px 18px", borderRadius: 999 }}
+                    >
+                        {saving ? "Saving..." : "Save"}
+                    </button>
+                </div>
+
+                {/* Collapsible Mood & Depth Check-in Panel */}
+                {showCheckin && (
+                    <div className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>
+                                Mood & Prompt Check-in
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowCheckin(false)}
+                                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="joy-pill-row joy-pill-scroll">
+                            {MOODS.map((m) => (
+                                <button
+                                    key={m.value}
+                                    type="button"
+                                    className={`joy-pill ${mood === m.value ? "is-active" : ""}`}
+                                    onClick={() => setMood(m.value)}
+                                >
+                                    <span>{m.emoji}</span> {m.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                            {TIME_OPTIONS.map((mins) => (
+                                <button
+                                    key={mins}
+                                    type="button"
+                                    className={`joy-pill ${availableMinutes === mins ? "is-active" : ""}`}
+                                    onClick={() => setAvailableMinutes(mins)}
+                                >
+                                    {mins === 15 ? "15m+" : `${mins}m`}
+                                </button>
+                            ))}
+                            {INTENSITIES.map((item) => (
+                                <button
+                                    key={item.value}
+                                    type="button"
+                                    className={`joy-pill ${questionIntensity === item.value ? "is-active" : ""}`}
+                                    onClick={() => setQuestionIntensity(item.value)}
+                                >
+                                    {item.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+                                Intensity {moodIntensity}/5
+                            </span>
+                            <input
+                                type="range"
+                                min={1}
+                                max={5}
+                                value={moodIntensity}
+                                onChange={(e) => setMoodIntensity(Number(e.target.value))}
+                                style={{ flex: 1 }}
+                            />
+                        </div>
+
+                        <input
+                            type="text"
+                            className="joy-input"
+                            placeholder="Optional mood note..."
+                            value={moodNote}
+                            onChange={(e) => setMoodNote(e.target.value)}
+                        />
+                    </div>
+                )}
+
+                {/* Clean Paper Writing Surface */}
+                <div className="joy-card" style={{ padding: "20px 18px" }}>
+                    {attachments.length > 0 && (
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10, marginBottom: 16 }}>
+                            {attachments.map((att) => (
+                                <div
+                                    key={att.id}
+                                    style={{
+                                        position: "relative",
+                                        borderRadius: 12,
+                                        overflow: "hidden",
+                                        border: "1px solid var(--border)",
+                                    }}
+                                >
+                                    <AuthenticatedImage
+                                        mediaId={att.id}
+                                        alt={att.original_filename}
+                                        style={{ width: "100%", height: 110, objectFit: "cover", display: "block" }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveAttachment(att.id)}
+                                        title="Remove image"
+                                        style={{
+                                            position: "absolute",
+                                            top: 6,
+                                            right: 6,
+                                            background: "rgba(0,0,0,0.65)",
+                                            color: "#fff",
+                                            border: "none",
+                                            borderRadius: 8,
+                                            padding: 5,
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    <input
+                        type="text"
+                        placeholder="Add title"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        style={{
+                            width: "100%",
+                            border: "none",
+                            outline: "none",
+                            background: "transparent",
+                            fontSize: 24,
+                            fontWeight: 700,
+                            color: "var(--text-primary)",
+                            marginBottom: 8,
+                        }}
+                    />
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, color: "var(--text-muted)", fontSize: 13 }}>
+                        <button
+                            type="button"
+                            onClick={() => dateInputRef.current?.showPicker?.() || dateInputRef.current?.click()}
                             style={{
                                 display: "inline-flex",
                                 alignItems: "center",
                                 gap: 6,
-                                padding: "10px 14px",
-                                borderRadius: 10,
-                                border: "1px solid var(--border)",
-                                background: "#fff",
-                                fontSize: 13,
-                                fontWeight: 600,
-                                cursor: "pointer",
-                            }}
-                        >
-                            <Mic size={15} /> {transcribing ? "Transcribing..." : "Voice Audio"}
-                        </button>
-
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            style={{
-                                padding: "12px 28px",
-                                borderRadius: 12,
+                                background: "none",
                                 border: "none",
-                                background: "var(--accent)",
-                                color: "#fff",
-                                fontSize: 14,
-                                fontWeight: 600,
+                                padding: 0,
+                                color: "var(--text-muted)",
+                                fontSize: 13,
                                 cursor: "pointer",
-                                opacity: saving ? 0.7 : 1,
                             }}
                         >
-                            {saving ? "Saving..." : "Save Entry"}
+                            <Calendar size={14} />
+                            <span>{formatReadableDate(entryDate)}</span>
                         </button>
+                        <input
+                            ref={dateInputRef}
+                            type="date"
+                            value={entryDate}
+                            max={todayStr}
+                            onChange={(e) => setEntryDate(e.target.value)}
+                            style={{ position: "absolute", opacity: 0, pointerEvents: "none", width: 1, height: 1 }}
+                        />
+                        {transcribing && <span style={{ color: "var(--accent)" }}>• Transcribing voice...</span>}
+                        {uploading && <span style={{ color: "var(--accent)" }}>• Uploading photo...</span>}
                     </div>
+
+                    <RichTextEditor
+                        content={content}
+                        onChange={setContent}
+                        placeholder="What's on your mind?"
+                        minimal
+                    />
                 </div>
 
                 {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
-                {savedBanner && <div style={{ color: "#059669", fontSize: 13 }}>{savedBanner}</div>}
+
+                {/* Subtle Bottom Prompt Card (Pixel Journal style) */}
+                {showPrompt ? (
+                    <div
+                        style={{
+                            background: "var(--accent-light)",
+                            border: "1px solid var(--border)",
+                            borderRadius: 16,
+                            padding: "14px 16px",
+                        }}
+                    >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "var(--accent)", textTransform: "uppercase" }}>
+                                <Sparkles size={13} /> {questionIntensity} • {availableMinutes === 15 ? "15m+" : `${availableMinutes}m`}
+                            </span>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <button
+                                    type="button"
+                                    disabled={loadingPrompt}
+                                    onClick={() => fetchPrompt(seenPromptIds, false)}
+                                    style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#fff", border: "1px solid var(--border)", borderRadius: 8, padding: "4px 9px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                                >
+                                    <RefreshCw size={12} /> Swap
+                                </button>
+                                {aiDefaultEnabled && (
+                                    <button
+                                        type="button"
+                                        disabled={loadingPrompt}
+                                        onClick={() => fetchPrompt(seenPromptIds, true)}
+                                        style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#fff", border: "1px solid var(--accent)", color: "var(--accent)", borderRadius: 8, padding: "4px 9px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                                    >
+                                        <Sparkles size={12} /> AI
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPrompt(false)}
+                                    style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 2 }}
+                                    title="Hide prompt"
+                                >
+                                    <X size={15} />
+                                </button>
+                            </div>
+                        </div>
+                        <p style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", lineHeight: 1.45, margin: 0 }}>
+                            {loadingPrompt ? "Choosing a gentle prompt..." : prompt?.text || "What is on your mind today?"}
+                        </p>
+                    </div>
+                ) : (
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() => setShowPrompt(true)}
+                            className="joy-pill"
+                        >
+                            <Sparkles size={14} /> Show a writing prompt
+                        </button>
+                    </div>
+                )}
             </form>
         </div>
     );

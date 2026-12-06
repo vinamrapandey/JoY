@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { BarChart3, BookOpen, Camera, LayoutGrid, MessageCircle, PenLine, Sliders } from "lucide-react";
+import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+    BarChart3,
+    BookOpen,
+    Camera,
+    Key,
+    LayoutGrid,
+    Menu,
+    MessageCircle,
+    PenLine,
+    Sliders,
+    X,
+} from "lucide-react";
 
 import { getProfile } from "./api";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -70,8 +81,8 @@ function Sidebar({ onOpenSettings }) {
                 >
                     <div
                         style={{
-                            width: 32,
-                            height: 32,
+                            width: 34,
+                            height: 34,
                             borderRadius: "50%",
                             background: "var(--accent)",
                             color: "#fff",
@@ -102,27 +113,73 @@ function Sidebar({ onOpenSettings }) {
 function MobileHeader({ user, onOpenSettings }) {
     return (
         <header className="mobile-header">
-            <NavLink to="/" style={{ fontWeight: 700, fontSize: 17, color: "var(--accent)", textDecoration: "none" }}>
-                JoY Journal
+            <NavLink to="/" style={{ fontWeight: 700, fontSize: 18, color: "var(--accent)", textDecoration: "none", letterSpacing: "-0.02em" }}>
+                JoY
             </NavLink>
-            <button onClick={onOpenSettings} className="mobile-avatar-btn" aria-label="User Settings">
-                {user?.username?.[0]?.toUpperCase() || "J"}
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <NavLink to="/scan" className="mobile-icon-btn" title="Scan Paper Journal" aria-label="Scan Paper">
+                    <Camera size={18} strokeWidth={1.8} />
+                </NavLink>
+                <button onClick={onOpenSettings} className="mobile-avatar-btn" aria-label="User Settings">
+                    {user?.username?.[0]?.toUpperCase() || "J"}
+                </button>
+            </div>
         </header>
     );
 }
 
-function MobileBottomNav() {
+function MobileMoreSheet({ onClose, onOpenSettings }) {
+    const navigate = useNavigate();
+
+    const go = (path) => {
+        onClose();
+        navigate(path);
+    };
+
+    return (
+        <div className="joy-bottom-sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            <div className="joy-bottom-sheet" role="dialog" aria-label="More navigation">
+                <div className="joy-sheet-handle" />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 4px 6px" }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-muted)" }}>More Tools</span>
+                    <button onClick={onClose} style={{ background: "none", border: "none", padding: 6, cursor: "pointer", color: "var(--text-muted)" }} aria-label="Close">
+                        <X size={18} />
+                    </button>
+                </div>
+
+                <button className="joy-sheet-item" onClick={() => go("/boards")}>
+                    <LayoutGrid size={18} color="var(--accent)" /> Idea Boards
+                </button>
+                <button className="joy-sheet-item" onClick={() => go("/scan")}>
+                    <Camera size={18} color="var(--accent)" /> Scan Paper Journal
+                </button>
+                <button className="joy-sheet-item" onClick={() => go("/onboarding")}>
+                    <Sliders size={18} color="var(--accent)" /> Journaling Preferences
+                </button>
+                <button
+                    className="joy-sheet-item"
+                    onClick={() => {
+                        onClose();
+                        onOpenSettings();
+                    }}
+                >
+                    <Key size={18} color="var(--accent)" /> AI Keys (BYOK) & Export
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function MobileBottomNav({ onOpenMore }) {
     const navItems = [
-        { to: "/", end: true, icon: <PenLine size={19} strokeWidth={1.75} />, label: "Write" },
-        { to: "/timeline", icon: <BookOpen size={19} strokeWidth={1.75} />, label: "Journal" },
-        { to: "/boards", icon: <LayoutGrid size={19} strokeWidth={1.75} />, label: "Ideas" },
-        { to: "/scan", icon: <Camera size={19} strokeWidth={1.75} />, label: "Scan" },
-        { to: "/reflections", icon: <BarChart3 size={19} strokeWidth={1.75} />, label: "Insights" },
+        { to: "/", end: true, icon: <PenLine size={20} strokeWidth={1.8} />, label: "Write" },
+        { to: "/timeline", icon: <BookOpen size={20} strokeWidth={1.8} />, label: "Journal" },
+        { to: "/reflections", icon: <BarChart3 size={20} strokeWidth={1.8} />, label: "Insights" },
+        { to: "/reflect-chat", icon: <MessageCircle size={20} strokeWidth={1.8} />, label: "Ask" },
     ];
 
     return (
-        <nav className="mobile-bottom-nav">
+        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
             {navItems.map(({ to, end, icon, label }) => (
                 <NavLink
                     key={to}
@@ -134,6 +191,17 @@ function MobileBottomNav() {
                     <span>{label}</span>
                 </NavLink>
             ))}
+            <button
+                type="button"
+                onClick={onOpenMore}
+                className="mobile-nav-item"
+                style={{ background: "none", border: "none", cursor: "pointer" }}
+            >
+                <div className="mobile-nav-icon-wrap">
+                    <Menu size={20} strokeWidth={1.8} />
+                </div>
+                <span>More</span>
+            </button>
         </nav>
     );
 }
@@ -141,6 +209,7 @@ function MobileBottomNav() {
 function AuthenticatedLayout() {
     const { user } = useAuth();
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [moreOpen, setMoreOpen] = useState(false);
     const [profileChecked, setProfileChecked] = useState(false);
     const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
@@ -181,7 +250,13 @@ function AuthenticatedLayout() {
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </main>
-            <MobileBottomNav />
+            <MobileBottomNav onOpenMore={() => setMoreOpen(true)} />
+            {moreOpen && (
+                <MobileMoreSheet
+                    onClose={() => setMoreOpen(false)}
+                    onOpenSettings={() => setSettingsOpen(true)}
+                />
+            )}
             {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
         </div>
     );

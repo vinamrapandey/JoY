@@ -346,7 +346,7 @@ export default function IdeaBoardsPage() {
                     Create your first Idea Board above to start mapping thoughts and linking journal entries.
                 </div>
             ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "290px 1fr", gap: 16, alignItems: "start" }}>
+                <div className="joy-boards-layout">
                     {/* Left Panel: Add Card + AI Brainstorm */}
                     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                         <form
@@ -457,15 +457,7 @@ export default function IdeaBoardsPage() {
                     </div>
 
                     {/* Right Canvas */}
-                    <div
-                        style={{
-                            height: 580,
-                            background: "#fff",
-                            border: "1px solid var(--border)",
-                            borderRadius: 16,
-                            overflow: "hidden",
-                        }}
-                    >
+                    <div className="joy-board-canvas">
                         <ReactFlow
                             nodes={nodes}
                             edges={edges}

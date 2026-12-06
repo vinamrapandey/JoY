@@ -93,8 +93,9 @@ export default function SettingsModal({ onClose }) {
 
     return (
         <div style={overlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
-            <div style={modal}>
+            <div className="settings-modal" style={modal}>
                 <div
+                    className="settings-sidebar"
                     style={{
                         width: 210,
                         padding: 24,
@@ -142,7 +143,7 @@ export default function SettingsModal({ onClose }) {
                     </div>
                 </div>
 
-                <div style={{ flex: 1, padding: 28, background: "var(--card-bg, #fff)", overflowY: "auto" }}>
+                <div className="settings-content" style={{ flex: 1, padding: 28, background: "var(--card-bg, #fff)", overflowY: "auto" }}>
                     {tab === "byok" ? (
                         <div>
                             <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 6 }}>Bring Your Own Key (BYOK)</h3>
