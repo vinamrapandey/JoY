@@ -3,9 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { confirmScanEntry, extractScanEntry } from "../api";
 import AuthenticatedImage from "../components/AuthenticatedImage";
 import RichTextEditor from "../components/RichTextEditor";
+import { HyggeCozyIllustration } from "../components/ui/HyggeIllustration";
 import MoodSelector from "../components/ui/MoodSelector";
 import PageHeader from "../components/ui/PageHeader";
-import { AlertTriangle, Camera, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Camera, Check, RotateCcw, Sparkles } from "lucide-react";
 
 export default function ScanJournalPage() {
     const navigate = useNavigate();
@@ -67,60 +68,83 @@ export default function ScanJournalPage() {
         <div className="joy-page joy-page--wide">
             <PageHeader
                 title="Scan Paper Journal"
-                subtitle="Bring handwritten notebook pages into JoY while keeping your original photograph preserved."
+                subtitle="Turn handwritten notebook pages into digital reflections while preserving your original photo."
             />
 
             {!scannedEntry ? (
-                <div className="joy-card" style={{ maxWidth: 580, display: "flex", flexDirection: "column", gap: 18 }}>
-                    <div>
-                        <label className="joy-label">Handwriting Language Hint</label>
-                        <select className="joy-select" value={languageHint} onChange={(e) => setLanguageHint(e.target.value)}>
-                            <option value="auto">Auto-detect</option>
-                            <option value="English">English</option>
-                            <option value="Hindi">Hindi / Devanagari</option>
-                            <option value="Mixed English + Hindi">Mixed English + Hindi</option>
-                        </select>
+                <div className="hygge-layered-wrap" style={{ maxWidth: 560 }}>
+                    <div className="joy-card" style={{ borderRadius: 28, display: "flex", flexDirection: "column", gap: 18 }}>
+                        <div
+                            style={{
+                                background: "var(--oat-pill)",
+                                borderRadius: 20,
+                                padding: "16px 18px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 12,
+                            }}
+                        >
+                            <div>
+                                <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>
+                                    Bridge paper & digital
+                                </div>
+                                <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                                    Your original page photo always stays attached.
+                                </div>
+                            </div>
+                            <HyggeCozyIllustration width={84} height={58} />
+                        </div>
+
+                        <div>
+                            <label className="joy-label">Handwriting Language Hint</label>
+                            <select className="joy-select" value={languageHint} onChange={(e) => setLanguageHint(e.target.value)}>
+                                <option value="auto">Auto-detect</option>
+                                <option value="English">English</option>
+                                <option value="Hindi">Hindi / Devanagari</option>
+                                <option value="Mixed English + Hindi">Mixed English + Hindi</option>
+                            </select>
+                        </div>
+
+                        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
+                            <input
+                                type="checkbox"
+                                checked={allowAi}
+                                onChange={(e) => setAllowAi(e.target.checked)}
+                                style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
+                            />
+                            Allow optional AI follow-up questions & semantic search
+                        </label>
+
+                        <label className="joy-btn joy-btn--hygge" style={{ alignSelf: "flex-start" }}>
+                            <Camera size={18} />
+                            {extracting ? "Reading handwriting..." : "Capture or Upload Page"}
+                            <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                capture="environment"
+                                onChange={handleUpload}
+                                disabled={extracting}
+                                style={{ display: "none" }}
+                            />
+                        </label>
+
+                        <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
+                            Uses your Gemini or OpenAI key from Settings → AI Keys (BYOK). EXIF location metadata is stripped automatically.
+                        </p>
+                        {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
                     </div>
-
-                    <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
-                        <input
-                            type="checkbox"
-                            checked={allowAi}
-                            onChange={(e) => setAllowAi(e.target.checked)}
-                            style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
-                        />
-                        Allow optional AI follow-up questions & semantic search on this entry
-                    </label>
-
-                    <label className="joy-btn joy-btn--primary" style={{ alignSelf: "flex-start" }}>
-                        <Camera size={18} />
-                        {extracting ? "Reading handwriting..." : "Capture or Upload Page"}
-                        <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            capture="environment"
-                            onChange={handleUpload}
-                            disabled={extracting}
-                            style={{ display: "none" }}
-                        />
-                    </label>
-
-                    <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
-                        Uses your Gemini or OpenAI key from Settings → AI Keys (BYOK) for handwriting extraction. EXIF location data is stripped automatically.
-                    </p>
-                    {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
                 </div>
             ) : (
-                <form onSubmit={handleConfirm}>
+                <form onSubmit={handleConfirm} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     {scannedEntry.ocr_unclear_notes?.length > 0 && (
                         <div
                             style={{
                                 background: "#FFFBEB",
                                 border: "1px solid #FDE68A",
                                 color: "#92400E",
-                                borderRadius: 14,
+                                borderRadius: 16,
                                 padding: 14,
-                                marginBottom: 16,
                                 fontSize: 13,
                             }}
                         >
@@ -136,22 +160,22 @@ export default function ScanJournalPage() {
                     )}
 
                     <div className="joy-scan-layout">
-                        <div className="joy-card" style={{ padding: 16 }}>
+                        <div className="joy-card" style={{ padding: 16, borderRadius: 24 }}>
                             <div className="joy-label">Original Preserved Scan</div>
                             {scanAttachment && (
                                 <AuthenticatedImage
                                     mediaId={scanAttachment.id}
                                     alt="Original handwritten journal page"
-                                    style={{ width: "100%", borderRadius: 12, objectFit: "contain", maxHeight: 540 }}
+                                    style={{ width: "100%", borderRadius: 14, objectFit: "contain", maxHeight: 540 }}
                                 />
                             )}
                         </div>
 
-                        <div className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                        <div className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 14, borderRadius: 24 }}>
                             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                                 <input
                                     type="text"
-                                    className="joy-input joy-serif"
+                                    className="joy-input"
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
                                     placeholder="Entry title"
@@ -168,12 +192,12 @@ export default function ScanJournalPage() {
 
                             <div>
                                 <label className="joy-label">Mood</label>
-                                <MoodSelector value={mood} onChange={setMood} />
+                                <MoodSelector value={mood} onChange={setMood} scrollable={false} />
                             </div>
 
                             <div>
                                 <label className="joy-label">Extracted Text (Edit freely)</label>
-                                <div style={{ border: "1px solid var(--border)", borderRadius: 12, padding: "10px 14px", background: "var(--bg-secondary)" }}>
+                                <div style={{ border: "1px solid var(--border)", borderRadius: 14, padding: "10px 14px", background: "var(--bg-secondary)" }}>
                                     <RichTextEditor
                                         content={content}
                                         onChange={setContent}
@@ -183,23 +207,41 @@ export default function ScanJournalPage() {
                                 </div>
                             </div>
 
-                            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
-                                <input
-                                    type="checkbox"
-                                    checked={allowAi}
-                                    onChange={(e) => setAllowAi(e.target.checked)}
-                                    style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
-                                />
-                                Allow optional AI follow-up questions after saving
-                            </label>
-
                             {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
+                        </div>
+                    </div>
 
-                            <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                                <button type="submit" disabled={confirming} className="joy-btn joy-btn--primary">
-                                    <CheckCircle2 size={16} /> {confirming ? "Saving..." : "Confirm & Save Entry"}
-                                </button>
-                            </div>
+                    {/* Floating Oat Pill Dock */}
+                    <div style={{ display: "flex", justifyContent: "center" }}>
+                        <div className="hygge-floating-dock">
+                            <button
+                                type="submit"
+                                disabled={confirming}
+                                className="hygge-dock-primary"
+                                title="Confirm & Save Entry"
+                                aria-label="Confirm & Save Entry"
+                            >
+                                <Check size={18} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAllowAi((v) => !v)}
+                                className="hygge-dock-btn"
+                                style={{ background: allowAi ? "var(--accent-light)" : "transparent" }}
+                                title={`AI Consent ${allowAi ? "On" : "Off"}`}
+                                aria-label="Toggle AI consent"
+                            >
+                                <Sparkles size={18} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setScannedEntry(null)}
+                                className="hygge-dock-btn"
+                                title="Scan another page"
+                                aria-label="Scan another page"
+                            >
+                                <RotateCcw size={17} />
+                            </button>
                         </div>
                     </div>
                 </form>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProfile, saveProfile } from "../api";
 import { joyTokens } from "../design/tokens";
-import PageHeader from "../components/ui/PageHeader";
+import { HyggeCozyIllustration } from "../components/ui/HyggeIllustration";
 import LoadingSkeleton from "../components/ui/LoadingSkeleton";
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from "lucide-react";
 
@@ -104,42 +104,56 @@ export default function OnboardingPage({ onCompleted }) {
     const TOTAL_STEPS = 4;
 
     return (
-        <div className="joy-page" style={{ maxWidth: 680 }}>
+        <div className="joy-page" style={{ maxWidth: 640 }}>
             {/* Hygge-Style Hero Header */}
-            <div style={{ marginBottom: 18 }}>
-                <div style={{ fontSize: "2.3rem", fontWeight: 500, letterSpacing: "-0.03em", color: "var(--text-primary)", lineHeight: 1.1 }}>
+            <div style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: "2.35rem", fontWeight: 500, letterSpacing: "-0.03em", color: "var(--text-primary)", lineHeight: 1.1 }}>
                     JoY
                 </div>
-                <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 6 }}>
-                    Let your thoughts cozy up on the pages of your journal.
-                </p>
             </div>
 
-            {/* Progress Bar */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-                {[1, 2, 3, 4].map((num) => (
-                    <button
-                        key={num}
-                        type="button"
-                        onClick={() => setStep(num)}
-                        aria-label={`Go to step ${num}`}
+            <div className="hygge-layered-wrap">
+                <form onSubmit={handleSubmit} className="joy-card" style={{ borderRadius: 28, padding: 22, display: "flex", flexDirection: "column", gap: 20 }}>
+                    {/* Cozy Hero Strip + Progress Bar (inspired by Hygge left screen) */}
+                    <div
                         style={{
-                            flex: 1,
-                            height: 6,
-                            borderRadius: 999,
-                            border: "none",
-                            cursor: "pointer",
-                            background: num <= step ? "var(--accent)" : "var(--border)",
-                            transition: "background 0.2s ease",
+                            background: "var(--oat-pill)",
+                            borderRadius: 20,
+                            padding: "16px 18px 14px",
+                            border: "1px solid var(--border-subtle)",
                         }}
-                    />
-                ))}
-                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", marginLeft: 6, whiteSpace: "nowrap" }}>
-                    {step} of {TOTAL_STEPS}
-                </span>
-            </div>
+                    >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginBottom: 12 }}>
+                            <p style={{ fontSize: 15, fontWeight: 500, color: "var(--text-primary)", lineHeight: 1.4 }}>
+                                Let your thoughts cozy up on the pages of your journal.
+                            </p>
+                            <HyggeCozyIllustration width={84} height={58} />
+                        </div>
 
-            <form onSubmit={handleSubmit} className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 600, color: "var(--text-muted)", marginBottom: 6 }}>
+                            <span>Introduction</span>
+                            <span>{step} of {TOTAL_STEPS}</span>
+                        </div>
+                        <div style={{ display: "flex", gap: 5 }}>
+                            {[1, 2, 3, 4].map((num) => (
+                                <button
+                                    key={num}
+                                    type="button"
+                                    onClick={() => setStep(num)}
+                                    aria-label={`Go to step ${num}`}
+                                    style={{
+                                        flex: 1,
+                                        height: 5,
+                                        borderRadius: 999,
+                                        border: "none",
+                                        cursor: "pointer",
+                                        background: num <= step ? "var(--accent)" : "var(--border)",
+                                        transition: "background 0.2s ease",
+                                    }}
+                                />
+                            ))}
+                        </div>
+                    </div>
                 {step === 1 && (
                     <div>
                         <h2 className="joy-serif" style={{ fontSize: "1.4rem", fontWeight: 500, marginBottom: 6 }}>
@@ -334,6 +348,7 @@ export default function OnboardingPage({ onCompleted }) {
                     )}
                 </div>
             </form>
+            </div>
         </div>
     );
 }

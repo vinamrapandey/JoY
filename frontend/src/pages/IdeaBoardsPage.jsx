@@ -26,9 +26,9 @@ import {
 } from "../api";
 import EmptyState from "../components/ui/EmptyState";
 import PageHeader from "../components/ui/PageHeader";
-import { BookOpen, LayoutGrid, Plus, Sparkles, Trash2 } from "lucide-react";
+import { BookOpen, LayoutGrid, Plus, Sparkles, Trash2, X } from "lucide-react";
 
-const CARD_COLORS = ["#FFFFFF", "#FEF7E6", "#EDF5FA", "#F9EDF5", "#ECF7F0"];
+const CARD_COLORS = ["#FFFFFF", "#FDF6EB", "#EEF5F0", "#EEF2FA", "#FCECEB"];
 
 function IdeaCardNode({ data }) {
     return (
@@ -36,10 +36,10 @@ function IdeaCardNode({ data }) {
             style={{
                 background: data.color || "#FFFFFF",
                 border: "1px solid var(--border)",
-                borderRadius: 14,
+                borderRadius: 18,
                 padding: 14,
                 width: 224,
-                boxShadow: "0 4px 14px rgba(28, 25, 23, 0.06)",
+                boxShadow: "0 6px 18px rgba(31, 26, 23, 0.06)",
             }}
         >
             <Handle type="target" position={Position.Top} />
@@ -50,10 +50,10 @@ function IdeaCardNode({ data }) {
                         fontWeight: 700,
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
-                        padding: "2px 8px",
+                        padding: "3px 9px",
                         borderRadius: 999,
                         background: "var(--accent-light)",
-                        color: "var(--accent)",
+                        color: "var(--text-primary)",
                     }}
                 >
                     {data.category || "general"}
@@ -70,7 +70,7 @@ function IdeaCardNode({ data }) {
                     <Trash2 size={13} />
                 </button>
             </div>
-            <div className="joy-serif" style={{ fontWeight: 500, fontSize: 16, marginBottom: 4, color: "var(--text-primary)" }}>
+            <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4, color: "var(--text-primary)" }}>
                 {data.title}
             </div>
             {data.content && (
@@ -88,7 +88,7 @@ function IdeaCardNode({ data }) {
                         gap: 4,
                         fontSize: 11,
                         fontWeight: 600,
-                        color: "var(--accent)",
+                        color: "var(--accent-hover)",
                     }}
                 >
                     <BookOpen size={12} /> Linked Entry
@@ -107,6 +107,9 @@ export default function IdeaBoardsPage() {
     const [entries, setEntries] = useState([]);
 
     const [newBoardTitle, setNewBoardTitle] = useState("");
+    const [showNewCardSheet, setShowNewCardSheet] = useState(false);
+    const [showSparksSheet, setShowSparksSheet] = useState(false);
+
     const [cardForm, setCardForm] = useState({
         title: "",
         content: "",
@@ -218,6 +221,7 @@ export default function IdeaBoardsPage() {
                 data: { ...created, onDelete: handleDeleteCard },
             },
         ]);
+        setShowNewCardSheet(false);
     };
 
     const handleNodeDragStop = async (_event, node) => {
@@ -247,13 +251,14 @@ export default function IdeaBoardsPage() {
 
     const handleBrainstorm = async () => {
         if (!activeBoard) return;
+        setShowSparksSheet(true);
         setBrainstorming(true);
         setError("");
         try {
             const res = await brainstormBoard(activeBoard.id, "");
             setSparks(res.sparks || []);
         } catch (err) {
-            setError(err.response?.data?.detail || "Brainstorming failed. Add an AI key in Settings.");
+            setError(err.response?.data?.detail || "Brainstorming requires an AI key in Settings.");
         } finally {
             setBrainstorming(false);
         }
@@ -265,7 +270,7 @@ export default function IdeaBoardsPage() {
             title: spark.title,
             content: spark.content,
             category: spark.category || "spark",
-            color: "#FEF7E6",
+            color: "#FDF6EB",
             pos_x: 160 + (nodes.length % 4) * 60,
             pos_y: 160 + (nodes.length % 3) * 60,
         });
@@ -287,19 +292,19 @@ export default function IdeaBoardsPage() {
         <div className="joy-page joy-page--wide">
             <PageHeader
                 title="Idea Boards"
-                subtitle="A separate creative space to arrange thoughts, connect concepts, and link back to journal entries."
+                subtitle="A cozy, open canvas to sketch ideas, connect thoughts, and link back to your journal."
                 action={
                     <form onSubmit={handleCreateBoard} style={{ display: "flex", gap: 8 }}>
                         <input
                             type="text"
                             className="joy-input"
-                            placeholder="New board title..."
+                            placeholder="New board..."
                             value={newBoardTitle}
                             onChange={(e) => setNewBoardTitle(e.target.value)}
-                            style={{ minWidth: 180, background: "#ffffff" }}
+                            style={{ minWidth: 160, background: "#ffffff" }}
                         />
-                        <button type="submit" className="joy-btn joy-btn--primary" style={{ whiteSpace: "nowrap" }}>
-                            <Plus size={15} /> Create
+                        <button type="submit" className="joy-btn joy-btn--hygge" style={{ whiteSpace: "nowrap" }}>
+                            <Plus size={15} /> New Board
                         </button>
                     </form>
                 }
@@ -335,119 +340,161 @@ export default function IdeaBoardsPage() {
 
             {!activeBoard ? (
                 <EmptyState
-                    icon={<LayoutGrid size={24} />}
                     title="Your creative canvas awaits"
-                    description="Create a board above to sketch projects, life questions, or loose sparks alongside your journal."
+                    description="Create a board above to map projects, dreams, or curious thoughts alongside your journal."
                 />
             ) : (
-                <div className="joy-boards-layout">
-                    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                        <form onSubmit={handleAddCard} className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 10, padding: 18 }}>
-                            <div className="joy-label" style={{ marginBottom: 2 }}>New Idea Card</div>
-                            <input
-                                type="text"
-                                className="joy-input"
-                                placeholder="Card title"
-                                value={cardForm.title}
-                                onChange={(e) => setCardForm((p) => ({ ...p, title: e.target.value }))}
-                            />
-                            <textarea
-                                rows={2}
-                                className="joy-textarea"
-                                placeholder="Notes or details..."
-                                value={cardForm.content}
-                                onChange={(e) => setCardForm((p) => ({ ...p, content: e.target.value }))}
-                            />
-                            <input
-                                type="text"
-                                className="joy-input"
-                                placeholder="Category (e.g. career, project)"
-                                value={cardForm.category}
-                                onChange={(e) => setCardForm((p) => ({ ...p, category: e.target.value }))}
-                            />
-                            <select
-                                className="joy-select"
-                                value={cardForm.linked_entry_id}
-                                onChange={(e) => setCardForm((p) => ({ ...p, linked_entry_id: e.target.value }))}
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    <div className="hygge-layered-wrap">
+                        <div className="joy-board-canvas" style={{ borderRadius: 24 }}>
+                            <ReactFlow
+                                nodes={nodes}
+                                edges={edges}
+                                nodeTypes={flowMemo}
+                                onNodesChange={onNodesChange}
+                                onEdgesChange={onEdgesChange}
+                                onNodeDragStop={handleNodeDragStop}
+                                onConnect={handleConnect}
+                                onEdgeClick={handleEdgeClick}
+                                fitView
                             >
-                                <option value="">Link journal entry (optional)</option>
-                                {entries.map((entry) => (
-                                    <option key={entry.id} value={entry.id}>
-                                        {entry.entry_date} — {entry.title || "Untitled"}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <div style={{ display: "flex", gap: 8, alignItems: "center", paddingTop: 2 }}>
-                                {CARD_COLORS.map((col) => (
-                                    <button
-                                        key={col}
-                                        type="button"
-                                        onClick={() => setCardForm((p) => ({ ...p, color: col }))}
-                                        style={{
-                                            width: 24,
-                                            height: 24,
-                                            borderRadius: "50%",
-                                            background: col,
-                                            border: cardForm.color === col ? "2px solid var(--accent)" : "1px solid var(--border)",
-                                            cursor: "pointer",
-                                        }}
-                                        aria-label={`Card color ${col}`}
-                                    />
-                                ))}
-                            </div>
-
-                            <button type="submit" className="joy-btn joy-btn--primary" style={{ marginTop: 4 }}>
-                                Add Card
-                            </button>
-                        </form>
-
-                        <div className="joy-card" style={{ padding: 16 }}>
-                            <button
-                                type="button"
-                                disabled={brainstorming}
-                                onClick={handleBrainstorm}
-                                className="joy-btn joy-btn--soft"
-                                style={{ width: "100%" }}
-                            >
-                                <Sparkles size={15} /> {brainstorming ? "Thinking..." : "Suggest Idea Sparks"}
-                            </button>
-                            {error && <div style={{ color: "#DC2626", fontSize: 12, marginTop: 8 }}>{error}</div>}
-                            {sparks.length > 0 && (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
-                                    {sparks.map((s, i) => (
-                                        <div key={i} className="joy-surface-muted" style={{ fontSize: 12 }}>
-                                            <strong>{s.title}</strong>
-                                            <p style={{ color: "var(--text-secondary)", margin: "4px 0" }}>{s.content}</p>
-                                            <button
-                                                type="button"
-                                                onClick={() => addSparkToBoard(s)}
-                                                style={{ fontSize: 12, fontWeight: 600, color: "var(--accent)", background: "none", border: "none", cursor: "pointer" }}
-                                            >
-                                                + Place on board
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                                <Background color="#EAE0D0" gap={20} />
+                                <Controls />
+                            </ReactFlow>
                         </div>
                     </div>
 
-                    <div className="joy-board-canvas">
-                        <ReactFlow
-                            nodes={nodes}
-                            edges={edges}
-                            nodeTypes={flowMemo}
-                            onNodesChange={onNodesChange}
-                            onEdgesChange={onEdgesChange}
-                            onNodeDragStop={handleNodeDragStop}
-                            onConnect={handleConnect}
-                            onEdgeClick={handleEdgeClick}
-                            fitView
+                    {/* Floating Oat Pill Dock for Idea Boards */}
+                    <div style={{ display: "flex", justifyContent: "center" }}>
+                        <div className="hygge-floating-dock">
+                            <button
+                                type="button"
+                                onClick={() => setShowNewCardSheet(true)}
+                                className="hygge-dock-primary"
+                                title="Add Idea Card"
+                                aria-label="Add Idea Card"
+                            >
+                                <Plus size={18} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleBrainstorm}
+                                className="hygge-dock-btn"
+                                title="Suggest Idea Sparks (AI)"
+                                aria-label="Suggest Idea Sparks"
+                            >
+                                <Sparkles size={18} />
+                            </button>
+                            <span style={{ fontSize: 12, color: "var(--text-muted)", paddingRight: 8 }}>
+                                {nodes.length} {nodes.length === 1 ? "card" : "cards"}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Floating Sheet: New Idea Card */}
+            {showNewCardSheet && (
+                <div className="joy-bottom-sheet-backdrop" onClick={(e) => e.target === e.currentTarget && setShowNewCardSheet(false)}>
+                    <form onSubmit={handleAddCard} className="joy-bottom-sheet">
+                        <div className="joy-sheet-handle" />
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontSize: 16, fontWeight: 700 }}>New Idea Card</span>
+                            <button
+                                type="button"
+                                onClick={() => setShowNewCardSheet(false)}
+                                style={{ width: 32, height: 32, borderRadius: "50%", border: "none", background: "var(--accent-light)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+                        <input
+                            type="text"
+                            className="joy-input"
+                            placeholder="Card title"
+                            value={cardForm.title}
+                            onChange={(e) => setCardForm((p) => ({ ...p, title: e.target.value }))}
+                        />
+                        <textarea
+                            rows={2}
+                            className="joy-textarea"
+                            placeholder="Notes or details..."
+                            value={cardForm.content}
+                            onChange={(e) => setCardForm((p) => ({ ...p, content: e.target.value }))}
+                        />
+                        <input
+                            type="text"
+                            className="joy-input"
+                            placeholder="Category (e.g. career, project)"
+                            value={cardForm.category}
+                            onChange={(e) => setCardForm((p) => ({ ...p, category: e.target.value }))}
+                        />
+                        <select
+                            className="joy-select"
+                            value={cardForm.linked_entry_id}
+                            onChange={(e) => setCardForm((p) => ({ ...p, linked_entry_id: e.target.value }))}
                         >
-                            <Background color="#E6E1D8" gap={18} />
-                            <Controls />
-                        </ReactFlow>
+                            <option value="">Link journal entry (optional)</option>
+                            {entries.map((entry) => (
+                                <option key={entry.id} value={entry.id}>
+                                    {entry.entry_date} — {entry.title || "Untitled"}
+                                </option>
+                            ))}
+                        </select>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                            {CARD_COLORS.map((col) => (
+                                <button
+                                    key={col}
+                                    type="button"
+                                    onClick={() => setCardForm((p) => ({ ...p, color: col }))}
+                                    style={{
+                                        width: 26,
+                                        height: 26,
+                                        borderRadius: "50%",
+                                        background: col,
+                                        border: cardForm.color === col ? "2px solid var(--accent)" : "1px solid var(--border)",
+                                        cursor: "pointer",
+                                    }}
+                                />
+                            ))}
+                        </div>
+                        <button type="submit" className="joy-btn joy-btn--hygge">
+                            Place on Board
+                        </button>
+                    </form>
+                </div>
+            )}
+
+            {/* Floating Sheet: AI Brainstorm Sparks */}
+            {showSparksSheet && (
+                <div className="joy-bottom-sheet-backdrop" onClick={(e) => e.target === e.currentTarget && setShowSparksSheet(false)}>
+                    <div className="joy-bottom-sheet">
+                        <div className="joy-sheet-handle" />
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontSize: 16, fontWeight: 700 }}>Idea Sparks</span>
+                            <button
+                                type="button"
+                                onClick={() => setShowSparksSheet(false)}
+                                style={{ width: 32, height: 32, borderRadius: "50%", border: "none", background: "var(--accent-light)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+                        {brainstorming && <div style={{ fontSize: 13, color: "var(--text-muted)", padding: 12 }}>Gathering fresh angles...</div>}
+                        {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
+                        {sparks.map((s, i) => (
+                            <div key={i} className="joy-surface-muted" style={{ fontSize: 13 }}>
+                                <strong>{s.title}</strong>
+                                <p style={{ color: "var(--text-secondary)", margin: "4px 0 8px" }}>{s.content}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => addSparkToBoard(s)}
+                                    className="joy-btn joy-btn--sm joy-btn--soft"
+                                >
+                                    + Add to Board
+                                </button>
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}

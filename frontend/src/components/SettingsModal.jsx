@@ -100,50 +100,58 @@ export default function SettingsModal({ onClose }) {
             <div className="settings-modal" role="dialog" aria-label="Settings">
                 {/* Clean Header */}
                 <div className="settings-header">
-                    <span style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>Settings</span>
+                    <span style={{ fontSize: 18, fontWeight: 600, color: "var(--text-primary)" }}>Settings</span>
                     <button
                         onClick={onClose}
                         style={{
-                            background: "var(--hover-fill)",
+                            background: "var(--accent-light)",
                             border: "none",
-                            borderRadius: 999,
-                            width: 32,
-                            height: 32,
+                            borderRadius: "50%",
+                            width: 34,
+                            height: 34,
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
                             cursor: "pointer",
-                            color: "var(--text-secondary)",
+                            color: "var(--text-primary)",
                         }}
                         aria-label="Close settings"
                     >
-                        <X size={18} />
+                        <X size={16} />
                     </button>
                 </div>
 
-                {/* Clean 3-Tab Bar */}
+                {/* Floating Oat Tab Switcher */}
                 <div className="settings-tabs">
-                    <button
-                        type="button"
-                        className={`joy-pill ${tab === "byok" ? "is-active" : ""}`}
-                        onClick={() => setTab("byok")}
-                    >
-                        <Key size={14} /> AI Keys
-                    </button>
-                    <button
-                        type="button"
-                        className={`joy-pill ${tab === "profile" ? "is-active" : ""}`}
-                        onClick={() => setTab("profile")}
-                    >
-                        <Sliders size={14} /> Profile
-                    </button>
-                    <button
-                        type="button"
-                        className={`joy-pill ${tab === "privacy" ? "is-active" : ""}`}
-                        onClick={() => setTab("privacy")}
-                    >
-                        <Shield size={14} /> Privacy
-                    </button>
+                    {[
+                        { key: "byok", icon: <Key size={14} />, label: "AI Keys" },
+                        { key: "profile", icon: <Sliders size={14} />, label: "Profile" },
+                        { key: "privacy", icon: <Shield size={14} />, label: "Privacy" },
+                    ].map((t) => {
+                        const active = tab === t.key;
+                        return (
+                            <button
+                                key={t.key}
+                                type="button"
+                                onClick={() => setTab(t.key)}
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                    padding: "7px 14px",
+                                    borderRadius: 999,
+                                    border: "none",
+                                    background: active ? "var(--accent)" : "transparent",
+                                    color: active ? "#FFFFFF" : "var(--text-secondary)",
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    cursor: "pointer",
+                                }}
+                            >
+                                {t.icon} {t.label}
+                            </button>
+                        );
+                    })}
                 </div>
 
                 {/* Scrollable Body */}

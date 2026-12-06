@@ -136,35 +136,74 @@ function MobileMoreSheet({ onClose, onOpenSettings }) {
         navigate(path);
     };
 
+    const items = [
+        {
+            icon: <LayoutGrid size={18} />,
+            title: "Idea Boards",
+            desc: "Brainstorm & connect thoughts",
+            action: () => go("/boards"),
+        },
+        {
+            icon: <Camera size={18} />,
+            title: "Scan Paper Journal",
+            desc: "Digitize handwritten pages",
+            action: () => go("/scan"),
+        },
+        {
+            icon: <Sliders size={18} />,
+            title: "Journaling Preferences",
+            desc: "Prompt tone, depth & boundaries",
+            action: () => go("/onboarding"),
+        },
+        {
+            icon: <Key size={18} />,
+            title: "AI Keys (BYOK) & Export",
+            desc: "Bring your own key & download data",
+            action: () => {
+                onClose();
+                onOpenSettings();
+            },
+        },
+    ];
+
     return (
         <div className="joy-bottom-sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
             <div className="joy-bottom-sheet" role="dialog" aria-label="More navigation">
                 <div className="joy-sheet-handle" />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 4px 6px" }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-muted)" }}>More Tools</span>
-                    <button onClick={onClose} style={{ background: "none", border: "none", padding: 6, cursor: "pointer", color: "var(--text-muted)" }} aria-label="Close">
-                        <X size={18} />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "2px 4px 4px" }}>
+                    <div>
+                        <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>Explore JoY</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Creative spaces & settings</div>
+                    </div>
+                    <button
+                        onClick={onClose}
+                        style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: "50%",
+                            background: "var(--accent-light)",
+                            border: "none",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            cursor: "pointer",
+                            color: "var(--text-primary)",
+                        }}
+                        aria-label="Close"
+                    >
+                        <X size={16} />
                     </button>
                 </div>
 
-                <button className="joy-sheet-item" onClick={() => go("/boards")}>
-                    <LayoutGrid size={18} color="var(--accent)" /> Idea Boards
-                </button>
-                <button className="joy-sheet-item" onClick={() => go("/scan")}>
-                    <Camera size={18} color="var(--accent)" /> Scan Paper Journal
-                </button>
-                <button className="joy-sheet-item" onClick={() => go("/onboarding")}>
-                    <Sliders size={18} color="var(--accent)" /> Journaling Preferences
-                </button>
-                <button
-                    className="joy-sheet-item"
-                    onClick={() => {
-                        onClose();
-                        onOpenSettings();
-                    }}
-                >
-                    <Key size={18} color="var(--accent)" /> AI Keys (BYOK) & Export
-                </button>
+                {items.map((item) => (
+                    <button key={item.title} className="joy-sheet-item" onClick={item.action}>
+                        <span className="joy-sheet-icon-badge">{item.icon}</span>
+                        <div>
+                            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>{item.title}</div>
+                            <div style={{ fontSize: 12, fontWeight: 400, color: "var(--text-muted)" }}>{item.desc}</div>
+                        </div>
+                    </button>
+                ))}
             </div>
         </div>
     );
