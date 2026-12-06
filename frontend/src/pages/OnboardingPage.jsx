@@ -105,13 +105,18 @@ export default function OnboardingPage({ onCompleted }) {
 
     return (
         <div className="joy-page" style={{ maxWidth: 680 }}>
-            <PageHeader
-                title="Welcome to JoY"
-                subtitle="Take a quiet minute to shape how your journal feels. You can update anything later."
-            />
+            {/* Hygge-Style Hero Header */}
+            <div style={{ marginBottom: 18 }}>
+                <div style={{ fontSize: "2.3rem", fontWeight: 500, letterSpacing: "-0.03em", color: "var(--text-primary)", lineHeight: 1.1 }}>
+                    JoY
+                </div>
+                <p style={{ color: "var(--text-secondary)", fontSize: 14, marginTop: 6 }}>
+                    Let your thoughts cozy up on the pages of your journal.
+                </p>
+            </div>
 
             {/* Progress Bar */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
                 {[1, 2, 3, 4].map((num) => (
                     <button
                         key={num}
@@ -130,7 +135,7 @@ export default function OnboardingPage({ onCompleted }) {
                     />
                 ))}
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", marginLeft: 6, whiteSpace: "nowrap" }}>
-                    {step} / {TOTAL_STEPS}
+                    {step} of {TOTAL_STEPS}
                 </span>
             </div>
 
@@ -319,12 +324,12 @@ export default function OnboardingPage({ onCompleted }) {
                     )}
 
                     {step < TOTAL_STEPS ? (
-                        <button type="button" className="joy-btn joy-btn--primary" onClick={() => setStep((s) => s + 1)}>
+                        <button type="button" className="joy-btn joy-btn--hygge" onClick={() => setStep((s) => s + 1)}>
                             Continue <ArrowRight size={15} />
                         </button>
                     ) : (
-                        <button type="submit" disabled={saving} className="joy-btn joy-btn--primary">
-                            {saving ? "Saving..." : "Start Writing"}
+                        <button type="submit" disabled={saving} className="joy-btn joy-btn--hygge">
+                            {saving ? "Saving..." : "Start Journaling"}
                         </button>
                     )}
                 </div>

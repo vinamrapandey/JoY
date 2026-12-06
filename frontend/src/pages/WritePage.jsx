@@ -6,14 +6,7 @@ import AuthenticatedImage from "../components/AuthenticatedImage";
 import RichTextEditor from "../components/RichTextEditor";
 import MoodSelector from "../components/ui/MoodSelector";
 import PromptCard from "../components/ui/PromptCard";
-import { Calendar, Check, Image as ImageIcon, Mic, Sparkles, Trash2, X } from "lucide-react";
-
-function getGreeting() {
-    const hr = new Date().getHours();
-    if (hr < 12) return "Good morning";
-    if (hr < 17) return "Good afternoon";
-    return "Good evening";
-}
+import { Calendar, Check, ChevronDown, Image as ImageIcon, Mic, Sparkles, Trash2 } from "lucide-react";
 
 function formatReadableDate(iso) {
     if (!iso) return "";
@@ -182,33 +175,37 @@ export default function WritePage() {
     const activeMood = getMoodMeta(mood) || joyTokens.moods[0];
 
     return (
-        <div className="joy-page" style={{ maxWidth: 720 }}>
+        <div className="joy-page" style={{ maxWidth: 680 }}>
             <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {/* Warm Editorial Greeting + Top Controls */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
-                    <div>
-                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", letterSpacing: "0.02em" }}>
-                            {getGreeting()}
-                        </div>
+                {/* Hygge Pure White Paper Sheet */}
+                <div
+                    className="joy-card"
+                    style={{
+                        padding: "26px 22px 24px",
+                        borderRadius: 28,
+                        boxShadow: "var(--shadow-md)",
+                    }}
+                >
+                    {/* Top Row: Date + Subtle Circular Check-in Trigger (Hygge style) */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                         <button
                             type="button"
                             onClick={() => dateInputRef.current?.showPicker?.() || dateInputRef.current?.click()}
-                            className="joy-serif"
                             style={{
                                 display: "inline-flex",
                                 alignItems: "center",
-                                gap: 7,
+                                gap: 6,
                                 background: "none",
                                 border: "none",
                                 padding: 0,
-                                fontSize: "1.45rem",
-                                fontWeight: 500,
-                                color: "var(--text-primary)",
+                                fontSize: 13,
+                                color: "var(--text-muted)",
                                 cursor: "pointer",
                             }}
                         >
+                            <Calendar size={14} />
                             <span>{formatReadableDate(entryDate)}</span>
-                            <Calendar size={15} color="var(--text-muted)" />
+                            <span>· {activeMood.emoji} {activeMood.label}</span>
                         </button>
                         <input
                             ref={dateInputRef}
@@ -218,38 +215,172 @@ export default function WritePage() {
                             onChange={(e) => setEntryDate(e.target.value)}
                             style={{ position: "absolute", opacity: 0, pointerEvents: "none", width: 1, height: 1 }}
                         />
-                    </div>
 
-                    <button
-                        type="submit"
-                        disabled={saving}
-                        className="joy-btn joy-btn--primary joy-btn--pill"
-                        style={{ minHeight: 40, padding: "8px 20px" }}
-                    >
-                        {savedFeedback ? (
-                            <>
-                                <Check size={15} /> Saved
-                            </>
-                        ) : saving ? (
-                            "Saving..."
-                        ) : (
-                            "Save"
-                        )}
-                    </button>
-                </div>
-
-                {/* Low-Effort Check-In Bar + Media / AI Pills */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <button
                             type="button"
                             onClick={() => setShowCheckin((v) => !v)}
-                            className={`joy-pill ${showCheckin ? "is-active" : ""}`}
-                            style={{ minHeight: 38 }}
+                            title="Mood, time & depth check-in"
+                            aria-label="Toggle mood check-in"
+                            style={{
+                                width: 34,
+                                height: 34,
+                                borderRadius: "50%",
+                                border: "none",
+                                background: "var(--accent-light)",
+                                color: "var(--text-primary)",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                            }}
                         >
-                            <span>{activeMood.emoji}</span>
-                            <span>{activeMood.label}</span>
-                            <span style={{ opacity: 0.65, fontSize: 12 }}>· {availableMinutes === 15 ? "15m+" : `${availableMinutes}m`}</span>
+                            <ChevronDown
+                                size={17}
+                                style={{
+                                    transform: showCheckin ? "rotate(180deg)" : "rotate(0deg)",
+                                    transition: "transform 0.15s ease",
+                                }}
+                            />
+                        </button>
+                    </div>
+
+                    {/* Collapsible Check-in Drawer */}
+                    {showCheckin && (
+                        <div className="joy-surface-muted" style={{ marginBottom: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+                            <MoodSelector value={mood} onChange={setMood} scrollable={false} />
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                                {joyTokens.timeOptions.map((t) => (
+                                    <button
+                                        key={t.mins}
+                                        type="button"
+                                        className={`joy-pill ${availableMinutes === t.mins ? "is-active" : ""}`}
+                                        style={{ minHeight: 34, padding: "4px 11px", fontSize: 12 }}
+                                        onClick={() => setAvailableMinutes(t.mins)}
+                                    >
+                                        {t.label}
+                                    </button>
+                                ))}
+                                {joyTokens.intensities.map((item) => (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        className={`joy-pill ${questionIntensity === item.value ? "is-active" : ""}`}
+                                        style={{ minHeight: 34, padding: "4px 11px", fontSize: 12 }}
+                                        onClick={() => setQuestionIntensity(item.value)}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+                                    Intensity {moodIntensity}/5
+                                </span>
+                                <input
+                                    type="range"
+                                    min={1}
+                                    max={5}
+                                    value={moodIntensity}
+                                    onChange={(e) => setMoodIntensity(Number(e.target.value))}
+                                    style={{ flex: 1, accentColor: "var(--accent)" }}
+                                />
+                            </div>
+                            <input
+                                type="text"
+                                className="joy-input"
+                                placeholder="Optional mood note..."
+                                value={moodNote}
+                                onChange={(e) => setMoodNote(e.target.value)}
+                            />
+                        </div>
+                    )}
+
+                    {/* Attached Photos */}
+                    {attachments.length > 0 && (
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))", gap: 10, marginBottom: 16 }}>
+                            {attachments.map((att) => (
+                                <div key={att.id} style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: "1px solid var(--border)" }}>
+                                    <AuthenticatedImage
+                                        mediaId={att.id}
+                                        alt={att.original_filename}
+                                        style={{ width: "100%", height: 108, objectFit: "cover", display: "block" }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveAttachment(att.id)}
+                                        style={{ position: "absolute", top: 6, right: 6, background: "rgba(31,26,23,0.7)", color: "#fff", border: "none", borderRadius: 8, padding: 5, cursor: "pointer" }}
+                                        title="Remove image"
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Large Hygge Title */}
+                    <input
+                        type="text"
+                        placeholder="Give today a title..."
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        style={{
+                            width: "100%",
+                            border: "none",
+                            outline: "none",
+                            background: "transparent",
+                            fontSize: "1.95rem",
+                            fontWeight: 500,
+                            lineHeight: 1.2,
+                            letterSpacing: "-0.02em",
+                            color: "var(--text-primary)",
+                            marginBottom: 14,
+                        }}
+                    />
+
+                    {/* Clean Writing Body */}
+                    <RichTextEditor
+                        content={content}
+                        onChange={setContent}
+                        placeholder="Keep your story unfolding. Just tap to continue!"
+                        minimal
+                    />
+
+                    {(uploading || transcribing) && (
+                        <div style={{ fontSize: 12, color: "var(--accent)", marginTop: 8 }}>
+                            {uploading ? "Attaching photo..." : "Transcribing voice note..."}
+                        </div>
+                    )}
+                </div>
+
+                {/* Unobtrusive Prompt Card */}
+                {showPrompt && (
+                    <PromptCard
+                        prompt={prompt}
+                        loading={loadingPrompt}
+                        intensity={questionIntensity}
+                        availableMinutes={availableMinutes}
+                        aiEnabled={aiDefaultEnabled}
+                        onSwap={() => fetchPrompt(seenPromptIds, false)}
+                        onAiTailor={() => fetchPrompt(seenPromptIds, true)}
+                        onChangePrefs={() => setShowCheckin(true)}
+                        onDismiss={() => setShowPrompt(false)}
+                    />
+                )}
+
+                {error && <div style={{ color: "#DC2626", fontSize: 13, textAlign: "center" }}>{error}</div>}
+
+                {/* Centered Hygge Floating Oat Pill Dock */}
+                <div style={{ display: "flex", justifyContent: "center", paddingTop: 4 }}>
+                    <div className="hygge-floating-dock">
+                        <button
+                            type="submit"
+                            disabled={saving}
+                            className="hygge-dock-primary"
+                            title="Save Entry"
+                            aria-label="Save Entry"
+                        >
+                            {savedFeedback ? <Check size={18} /> : <Check size={18} />}
                         </button>
 
                         <input
@@ -263,11 +394,25 @@ export default function WritePage() {
                             type="button"
                             disabled={uploading}
                             onClick={() => photoInputRef.current?.click()}
-                            className="joy-pill"
-                            style={{ minHeight: 38 }}
+                            className="hygge-dock-btn"
                             title="Attach Photo"
+                            aria-label="Attach Photo"
                         >
-                            <ImageIcon size={15} /> {uploading ? "Adding..." : "Photo"}
+                            <ImageIcon size={18} />
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setAllowAi((v) => !v)}
+                            className="hygge-dock-btn"
+                            style={{
+                                background: allowAi ? "var(--accent-light)" : "transparent",
+                                color: allowAi ? "var(--accent-hover)" : "var(--text-primary)",
+                            }}
+                            title={`AI Reflection ${allowAi ? "On" : "Off"}`}
+                            aria-label="Toggle AI consent"
+                        >
+                            <Sparkles size={18} />
                         </button>
 
                         <input
@@ -281,193 +426,14 @@ export default function WritePage() {
                             type="button"
                             disabled={transcribing}
                             onClick={() => audioInputRef.current?.click()}
-                            className="joy-pill"
-                            style={{ minHeight: 38 }}
+                            className="hygge-dock-btn"
                             title="Voice Note"
+                            aria-label="Voice Note"
                         >
-                            <Mic size={15} /> {transcribing ? "Transcribing..." : "Voice"}
+                            <Mic size={18} />
                         </button>
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={() => setAllowAi((v) => !v)}
-                        className={`joy-pill ${allowAi ? "is-active" : ""}`}
-                        style={{ minHeight: 38, fontSize: 12 }}
-                        title="Allow optional AI reflection & search on this entry"
-                    >
-                        <Sparkles size={14} /> AI {allowAi ? "On" : "Off"}
-                    </button>
                 </div>
-
-                {/* Collapsible Mood, Time & Depth Drawer */}
-                {showCheckin && (
-                    <div className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span className="joy-label" style={{ marginBottom: 0 }}>How are you arriving?</span>
-                            <button
-                                type="button"
-                                onClick={() => setShowCheckin(false)}
-                                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
-                                aria-label="Close check-in"
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-
-                        <MoodSelector value={mood} onChange={setMood} scrollable={false} />
-
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-                            <div>
-                                <span className="joy-label">Available Time</span>
-                                <div className="joy-pill-row">
-                                    {joyTokens.timeOptions.map((t) => (
-                                        <button
-                                            key={t.mins}
-                                            type="button"
-                                            className={`joy-pill ${availableMinutes === t.mins ? "is-active" : ""}`}
-                                            style={{ minHeight: 36, padding: "5px 12px" }}
-                                            onClick={() => setAvailableMinutes(t.mins)}
-                                        >
-                                            {t.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span className="joy-label">Emotional Depth</span>
-                                <div className="joy-pill-row">
-                                    {joyTokens.intensities.map((item) => (
-                                        <button
-                                            key={item.value}
-                                            type="button"
-                                            className={`joy-pill ${questionIntensity === item.value ? "is-active" : ""}`}
-                                            style={{ minHeight: 36, padding: "5px 12px" }}
-                                            onClick={() => setQuestionIntensity(item.value)}
-                                            title={item.description}
-                                        >
-                                            {item.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                            <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
-                                Mood intensity {moodIntensity}/5
-                            </span>
-                            <input
-                                type="range"
-                                min={1}
-                                max={5}
-                                value={moodIntensity}
-                                onChange={(e) => setMoodIntensity(Number(e.target.value))}
-                                style={{ flex: 1, accentColor: "var(--accent)" }}
-                            />
-                        </div>
-
-                        <input
-                            type="text"
-                            className="joy-input"
-                            placeholder="Optional mood note..."
-                            value={moodNote}
-                            onChange={(e) => setMoodNote(e.target.value)}
-                        />
-                    </div>
-                )}
-
-                {/* Unobtrusive Prompt Card */}
-                {showPrompt ? (
-                    <PromptCard
-                        prompt={prompt}
-                        loading={loadingPrompt}
-                        intensity={questionIntensity}
-                        availableMinutes={availableMinutes}
-                        aiEnabled={aiDefaultEnabled}
-                        onSwap={() => fetchPrompt(seenPromptIds, false)}
-                        onAiTailor={() => fetchPrompt(seenPromptIds, true)}
-                        onChangePrefs={() => setShowCheckin(true)}
-                        onDismiss={() => setShowPrompt(false)}
-                    />
-                ) : (
-                    <div>
-                        <button type="button" onClick={() => setShowPrompt(true)} className="joy-pill" style={{ minHeight: 36 }}>
-                            <Sparkles size={14} /> Show a writing prompt
-                        </button>
-                    </div>
-                )}
-
-                {/* Distraction-Free Paper Canvas */}
-                <div className="joy-card" style={{ padding: "22px 20px" }}>
-                    {attachments.length > 0 && (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10, marginBottom: 16 }}>
-                            {attachments.map((att) => (
-                                <div
-                                    key={att.id}
-                                    style={{
-                                        position: "relative",
-                                        borderRadius: 12,
-                                        overflow: "hidden",
-                                        border: "1px solid var(--border)",
-                                    }}
-                                >
-                                    <AuthenticatedImage
-                                        mediaId={att.id}
-                                        alt={att.original_filename}
-                                        style={{ width: "100%", height: 112, objectFit: "cover", display: "block" }}
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => handleRemoveAttachment(att.id)}
-                                        title="Remove image"
-                                        style={{
-                                            position: "absolute",
-                                            top: 6,
-                                            right: 6,
-                                            background: "rgba(28,25,23,0.7)",
-                                            color: "#fff",
-                                            border: "none",
-                                            borderRadius: 8,
-                                            padding: 5,
-                                            cursor: "pointer",
-                                        }}
-                                    >
-                                        <Trash2 size={13} />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    <input
-                        type="text"
-                        placeholder="Add title"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        className="joy-serif"
-                        style={{
-                            width: "100%",
-                            border: "none",
-                            outline: "none",
-                            background: "transparent",
-                            fontSize: "1.6rem",
-                            fontWeight: 500,
-                            color: "var(--text-primary)",
-                            marginBottom: 10,
-                        }}
-                    />
-
-                    <RichTextEditor
-                        content={content}
-                        onChange={setContent}
-                        placeholder="What's on your mind?"
-                        minimal
-                    />
-                </div>
-
-                {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
             </form>
         </div>
     );
