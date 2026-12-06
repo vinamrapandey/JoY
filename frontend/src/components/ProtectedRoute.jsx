@@ -7,8 +7,8 @@ export default function ProtectedRoute({ children }) {
     if (loading) {
         return (
             <div className="auth-loading-screen">
-                <div className="auth-loading-spinner"></div>
-                <p>Loading MindVault...</p>
+                <div className="auth-loading-spinner" />
+                <p>Opening your journal...</p>
             </div>
         );
     }

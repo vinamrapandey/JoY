@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProfile, saveProfile } from "../api";
+import { joyTokens } from "../design/tokens";
+import PageHeader from "../components/ui/PageHeader";
+import LoadingSkeleton from "../components/ui/LoadingSkeleton";
+import { ArrowLeft, ArrowRight, Check, ShieldCheck } from "lucide-react";
 
 const GOAL_SUGGESTIONS = [
     "Reduce stress & clear my mind",
@@ -18,10 +22,20 @@ const INTEREST_SUGGESTIONS = [
     "Relationships",
     "Health & Energy",
     "Gratitude",
+    "Slow Living",
+    "Self-Compassion",
+];
+
+const STYLE_OPTIONS = [
+    { value: "gentle", title: "Warm & Grounding", desc: "Soft, reassuring questions that meet you where you are." },
+    { value: "reflective", title: "Thoughtful & Reflective", desc: "Balanced prompts to notice patterns and perspectives." },
+    { value: "direct", title: "Clear & Honest", desc: "Focused questions that cut through mental clutter." },
+    { value: "storytelling", title: "Creative & Narrative", desc: "Memory-rich prompts that capture details and scenes." },
 ];
 
 export default function OnboardingPage({ onCompleted }) {
     const navigate = useNavigate();
+    const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -80,169 +94,239 @@ export default function OnboardingPage({ onCompleted }) {
     };
 
     if (loading) {
-        return <div style={{ padding: 40, color: "var(--text-muted)" }}>Loading your journaling profile...</div>;
+        return (
+            <div className="joy-page">
+                <LoadingSkeleton rows={3} />
+            </div>
+        );
     }
 
-    const chipStyle = (selected) => ({
-        padding: "8px 14px",
-        borderRadius: 999,
-        border: selected ? "1px solid var(--accent)" : "1px solid var(--border)",
-        background: selected ? "var(--accent-light)" : "#fff",
-        color: selected ? "var(--accent)" : "var(--text-secondary)",
-        fontSize: 13,
-        fontWeight: 500,
-        cursor: "pointer",
-    });
+    const TOTAL_STEPS = 4;
 
     return (
-        <div style={{ maxWidth: 720, margin: "0 auto", paddingBottom: 48 }}>
-            <div className="page-header" style={{ marginBottom: 20 }}>
-                <div>
-                    <h1 className="page-header-title">Personalize Your Journal</h1>
-                    <p style={{ color: "var(--text-muted)", marginTop: 6, fontSize: 14 }}>
-                        Tailor prompts, depth, and privacy settings to how you want to reflect. You can change this anytime.
-                    </p>
-                </div>
+        <div className="joy-page" style={{ maxWidth: 680 }}>
+            <PageHeader
+                title="Welcome to JoY"
+                subtitle="Take a quiet minute to shape how your journal feels. You can update anything later."
+            />
+
+            {/* Progress Bar */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20 }}>
+                {[1, 2, 3, 4].map((num) => (
+                    <button
+                        key={num}
+                        type="button"
+                        onClick={() => setStep(num)}
+                        aria-label={`Go to step ${num}`}
+                        style={{
+                            flex: 1,
+                            height: 6,
+                            borderRadius: 999,
+                            border: "none",
+                            cursor: "pointer",
+                            background: num <= step ? "var(--accent)" : "var(--border)",
+                            transition: "background 0.2s ease",
+                        }}
+                    />
+                ))}
+                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)", marginLeft: 6, whiteSpace: "nowrap" }}>
+                    {step} / {TOTAL_STEPS}
+                </span>
             </div>
 
-            <form
-                onSubmit={handleSubmit}
-                style={{
-                    background: "var(--card-bg)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 16,
-                    padding: 28,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 24,
-                }}
-            >
-                <div>
-                    <label style={{ display: "block", fontWeight: 600, marginBottom: 10 }}>
-                        1. What brings you to journaling right now?
-                    </label>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        {GOAL_SUGGESTIONS.map((g) => (
-                            <button
-                                key={g}
-                                type="button"
-                                style={chipStyle(lifeGoals.includes(g))}
-                                onClick={() => toggleItem(lifeGoals, setLifeGoals, g)}
-                            >
-                                {g}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div>
-                    <label style={{ display: "block", fontWeight: 600, marginBottom: 10 }}>
-                        2. Topics you enjoy exploring
-                    </label>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        {INTEREST_SUGGESTIONS.map((item) => (
-                            <button
-                                key={item}
-                                type="button"
-                                style={chipStyle(interests.includes(item))}
-                                onClick={() => toggleItem(interests, setInterests, item)}
-                            >
-                                {item}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+            <form onSubmit={handleSubmit} className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+                {step === 1 && (
                     <div>
-                        <label style={{ display: "block", fontWeight: 600, marginBottom: 8 }}>
-                            3. Preferred prompt tone
-                        </label>
-                        <select
-                            value={preferredStyle}
-                            onChange={(e) => setPreferredStyle(e.target.value)}
-                            style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "#fff" }}
-                        >
-                            <option value="gentle">Warm & Grounding</option>
-                            <option value="reflective">Thoughtful & Reflective</option>
-                            <option value="direct">Clear & Honest</option>
-                            <option value="storytelling">Creative & Narrative</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label style={{ display: "block", fontWeight: 600, marginBottom: 8 }}>
-                            4. Default question depth
-                        </label>
-                        <select
-                            value={defaultIntensity}
-                            onChange={(e) => setDefaultIntensity(e.target.value)}
-                            style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "#fff" }}
-                        >
-                            <option value="gentle">Gentle (light & grounding)</option>
-                            <option value="reflective">Reflective (balanced)</option>
-                            <option value="deep">Deep (challenging & introspective)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div>
-                    <label style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>
-                        5. Topics to avoid (comma-separated, optional)
-                    </label>
-                    <input
-                        type="text"
-                        placeholder="e.g., family conflict, weight, work deadlines"
-                        value={avoidText}
-                        onChange={(e) => setAvoidText(e.target.value)}
-                        style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid var(--border)", background: "#fafafa" }}
-                    />
-                </div>
-
-                <div
-                    style={{
-                        padding: 16,
-                        borderRadius: 12,
-                        background: "var(--hover-fill)",
-                        border: "1px solid var(--border)",
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 12,
-                    }}
-                >
-                    <input
-                        id="ai-consent-toggle"
-                        type="checkbox"
-                        checked={aiEnabled}
-                        onChange={(e) => setAiEnabled(e.target.checked)}
-                        style={{ marginTop: 4 }}
-                    />
-                    <label htmlFor="ai-consent-toggle" style={{ cursor: "pointer", fontSize: 13, lineHeight: 1.5 }}>
-                        <strong>Enable optional AI prompt personalization by default</strong>
-                        <div style={{ color: "var(--text-muted)", marginTop: 2 }}>
-                            When off (recommended for maximum privacy), JoY uses its curated local prompt library and never sends your preferences or entries to an LLM unless you click an AI feature.
+                        <h2 className="joy-serif" style={{ fontSize: "1.4rem", fontWeight: 500, marginBottom: 6 }}>
+                            What brings you to journaling right now?
+                        </h2>
+                        <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 16 }}>
+                            Choose as many as feel true—or skip straight ahead.
+                        </p>
+                        <div className="joy-pill-row">
+                            {GOAL_SUGGESTIONS.map((g) => (
+                                <button
+                                    key={g}
+                                    type="button"
+                                    className={`joy-pill ${lifeGoals.includes(g) ? "is-active" : ""}`}
+                                    onClick={() => toggleItem(lifeGoals, setLifeGoals, g)}
+                                >
+                                    {lifeGoals.includes(g) && <Check size={14} />} {g}
+                                </button>
+                            ))}
                         </div>
-                    </label>
-                </div>
+                    </div>
+                )}
+
+                {step === 2 && (
+                    <div>
+                        <h2 className="joy-serif" style={{ fontSize: "1.4rem", fontWeight: 500, marginBottom: 6 }}>
+                            Which parts of life feel closest right now?
+                        </h2>
+                        <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 16 }}>
+                            These gently inform optional prompts when you ask for inspiration.
+                        </p>
+                        <div className="joy-pill-row">
+                            {INTEREST_SUGGESTIONS.map((item) => (
+                                <button
+                                    key={item}
+                                    type="button"
+                                    className={`joy-pill ${interests.includes(item) ? "is-active" : ""}`}
+                                    onClick={() => toggleItem(interests, setInterests, item)}
+                                >
+                                    {interests.includes(item) && <Check size={14} />} {item}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {step === 3 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                        <div>
+                            <h2 className="joy-serif" style={{ fontSize: "1.4rem", fontWeight: 500, marginBottom: 6 }}>
+                                Choose your prompt voice & depth
+                            </h2>
+                            <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 14 }}>
+                                Every session lets you switch depth anytime—even to free-write without a prompt.
+                            </p>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                                {STYLE_OPTIONS.map((opt) => {
+                                    const active = preferredStyle === opt.value;
+                                    return (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            onClick={() => setPreferredStyle(opt.value)}
+                                            style={{
+                                                textAlign: "left",
+                                                padding: 14,
+                                                borderRadius: 14,
+                                                border: active ? "1.5px solid var(--accent)" : "1px solid var(--border)",
+                                                background: active ? "var(--accent-light)" : "var(--bg-secondary)",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            <div style={{ fontWeight: 600, fontSize: 14, color: active ? "var(--accent)" : "var(--text-primary)", marginBottom: 4 }}>
+                                                {opt.title}
+                                            </div>
+                                            <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
+                                                {opt.desc}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="joy-label">Default Emotional Depth</label>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+                                {joyTokens.intensities.map((item) => {
+                                    const active = defaultIntensity === item.value;
+                                    return (
+                                        <button
+                                            key={item.value}
+                                            type="button"
+                                            onClick={() => setDefaultIntensity(item.value)}
+                                            style={{
+                                                textAlign: "left",
+                                                padding: 12,
+                                                borderRadius: 12,
+                                                border: active ? "1.5px solid var(--accent)" : "1px solid var(--border)",
+                                                background: active ? "var(--accent-light)" : "#ffffff",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            <div style={{ fontWeight: 600, fontSize: 13, color: active ? "var(--accent)" : "var(--text-primary)" }}>
+                                                {item.label}
+                                            </div>
+                                            <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
+                                                {item.description}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {step === 4 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                        <div>
+                            <h2 className="joy-serif" style={{ fontSize: "1.4rem", fontWeight: 500, marginBottom: 6 }}>
+                                Boundaries & Privacy
+                            </h2>
+                            <p style={{ fontSize: 14, color: "var(--text-muted)" }}>
+                                Your journal stays private by default. Set any topics you never want prompts to mention.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label className="joy-label">Topics to avoid (comma-separated, optional)</label>
+                            <input
+                                type="text"
+                                className="joy-input"
+                                placeholder="e.g., family conflict, work deadlines, weight"
+                                value={avoidText}
+                                onChange={(e) => setAvoidText(e.target.value)}
+                            />
+                        </div>
+
+                        <label
+                            htmlFor="ai-consent-toggle"
+                            style={{
+                                padding: 16,
+                                borderRadius: 14,
+                                background: "var(--bg)",
+                                border: "1px solid var(--border)",
+                                display: "flex",
+                                alignItems: "flex-start",
+                                gap: 12,
+                                cursor: "pointer",
+                            }}
+                        >
+                            <input
+                                id="ai-consent-toggle"
+                                type="checkbox"
+                                checked={aiEnabled}
+                                onChange={(e) => setAiEnabled(e.target.checked)}
+                                style={{ marginTop: 4, width: 18, height: 18, accentColor: "var(--accent)" }}
+                            />
+                            <div style={{ fontSize: 13, lineHeight: 1.5 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+                                    <ShieldCheck size={15} color="var(--accent)" />
+                                    Enable optional AI reflections by default
+                                </div>
+                                <div style={{ color: "var(--text-muted)", marginTop: 3 }}>
+                                    When unchecked (recommended for strict privacy), curated local prompts are used and entries are never sent to an AI unless you explicitly opt in on a page.
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                )}
 
                 {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
-                    <button
-                        type="submit"
-                        disabled={saving}
-                        style={{
-                            padding: "12px 24px",
-                            borderRadius: 10,
-                            border: "none",
-                            background: "var(--accent)",
-                            color: "#fff",
-                            fontWeight: 600,
-                            cursor: "pointer",
-                        }}
-                    >
-                        {saving ? "Saving..." : "Save & Start Writing"}
-                    </button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 6 }}>
+                    {step > 1 ? (
+                        <button type="button" className="joy-btn" onClick={() => setStep((s) => s - 1)}>
+                            <ArrowLeft size={15} /> Back
+                        </button>
+                    ) : (
+                        <span />
+                    )}
+
+                    {step < TOTAL_STEPS ? (
+                        <button type="button" className="joy-btn joy-btn--primary" onClick={() => setStep((s) => s + 1)}>
+                            Continue <ArrowRight size={15} />
+                        </button>
+                    ) : (
+                        <button type="submit" disabled={saving} className="joy-btn joy-btn--primary">
+                            {saving ? "Saving..." : "Start Writing"}
+                        </button>
+                    )}
                 </div>
             </form>
         </div>

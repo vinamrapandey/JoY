@@ -41,12 +41,12 @@ function Sidebar({ onOpenSettings }) {
 
     return (
         <nav className="sidebar">
-            <div style={{ padding: "24px 20px" }}>
-                <div style={{ fontSize: 20, fontWeight: 700, color: "var(--accent)", letterSpacing: "-0.02em" }}>
-                    JoY Journal
+            <div style={{ padding: "24px 18px 18px" }}>
+                <div className="joy-serif" style={{ fontSize: 24, fontWeight: 500, color: "var(--accent)", letterSpacing: "-0.02em" }}>
+                    JoY
                 </div>
                 <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
-                    Private Reflection Space
+                    Personal Reflection Space
                 </div>
             </div>
 
@@ -113,7 +113,7 @@ function Sidebar({ onOpenSettings }) {
 function MobileHeader({ user, onOpenSettings }) {
     return (
         <header className="mobile-header">
-            <NavLink to="/" style={{ fontWeight: 700, fontSize: 18, color: "var(--accent)", textDecoration: "none", letterSpacing: "-0.02em" }}>
+            <NavLink to="/" className="joy-serif" style={{ fontWeight: 500, fontSize: 22, color: "var(--accent)", textDecoration: "none", letterSpacing: "-0.02em" }}>
                 JoY
             </NavLink>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

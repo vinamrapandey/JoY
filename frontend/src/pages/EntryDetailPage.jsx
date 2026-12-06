@@ -3,7 +3,20 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteEntry, generateFollowups, getEntry, updateEntry } from "../api";
 import AuthenticatedImage from "../components/AuthenticatedImage";
 import RichTextEditor from "../components/RichTextEditor";
-import { ArrowLeft, Edit3, Save, Sparkles, Trash2 } from "lucide-react";
+import LoadingSkeleton from "../components/ui/LoadingSkeleton";
+import MoodBadge from "../components/ui/MoodBadge";
+import { ArrowLeft, Edit3, Lock, Save, Sparkles, Trash2 } from "lucide-react";
+
+function formatLongDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    });
+}
 
 export default function EntryDetailPage() {
     const { id } = useParams();
@@ -62,9 +75,16 @@ export default function EntryDetailPage() {
                 setEntry(updated);
             }
             const res = await generateFollowups(id);
-            setEntry((prev) => ({ ...prev, allow_ai_processing: true, followup_questions: res.followup_questions }));
+            setEntry((prev) => ({
+                ...prev,
+                allow_ai_processing: true,
+                followup_questions: res.followup_questions,
+            }));
         } catch (err) {
-            setError(err.response?.data?.detail || "Could not generate follow-up questions. Check your AI Keys in Settings.");
+            setError(
+                err.response?.data?.detail ||
+                    "Could not generate follow-up questions. Check your AI Keys in Settings."
+            );
         } finally {
             setReflecting(false);
         }
@@ -78,151 +98,153 @@ export default function EntryDetailPage() {
         navigate("/timeline");
     };
 
-    if (loading) return <div style={{ padding: 32, color: "var(--text-muted)" }}>Loading entry...</div>;
-    if (!entry) return <div style={{ padding: 32, color: "#DC2626" }}>{error || "Entry not found."}</div>;
+    if (loading) {
+        return (
+            <div className="joy-page">
+                <LoadingSkeleton rows={2} />
+            </div>
+        );
+    }
+
+    if (!entry) {
+        return <div className="joy-page" style={{ color: "#DC2626", paddingTop: 24 }}>{error || "Entry not found."}</div>;
+    }
 
     return (
-        <div style={{ maxWidth: 820, margin: "0 auto", paddingBottom: 60 }}>
-            <Link to="/timeline" className="back-link">
-                <ArrowLeft size={16} /> Back to Journal
-            </Link>
+        <div className="joy-page" style={{ maxWidth: 740 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <Link to="/timeline" className="back-link" style={{ marginBottom: 0 }}>
+                    <ArrowLeft size={16} /> Journal
+                </Link>
 
-            <div
-                style={{
-                    background: "#fff",
-                    border: "1px solid var(--border)",
-                    borderRadius: 16,
-                    padding: 28,
-                }}
-            >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap", marginBottom: 18 }}>
-                    <div>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--text-muted)", marginBottom: 8 }}>
-                            <span>{entry.entry_date}</span>
-                            {entry.mood && (
-                                <span style={{ padding: "2px 10px", borderRadius: 999, background: "var(--accent-light)", color: "var(--accent)", fontWeight: 600, textTransform: "capitalize" }}>
-                                    {entry.mood} {entry.mood_intensity ? `(${entry.mood_intensity}/5)` : ""}
-                                </span>
-                            )}
-                            {entry.writing_duration_sec > 0 && (
-                                <span>• {Math.max(1, Math.round(entry.writing_duration_sec / 60))} min spent writing</span>
-                            )}
-                        </div>
-                        {editing ? (
-                            <input
-                                type="text"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", fontSize: 20, fontWeight: 700 }}
-                            />
-                        ) : (
-                            <h1 style={{ fontSize: 24, fontWeight: 700 }}>{entry.title || "Untitled Reflection"}</h1>
-                        )}
-                    </div>
-
-                    <div style={{ display: "flex", gap: 8 }}>
-                        {editing ? (
-                            <button
-                                onClick={handleSave}
-                                disabled={saving}
-                                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, border: "none", background: "var(--accent)", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
-                            >
-                                <Save size={15} /> {saving ? "Saving..." : "Save"}
-                            </button>
-                        ) : (
-                            <button
-                                onClick={() => setEditing(true)}
-                                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
-                            >
-                                <Edit3 size={15} /> Edit
-                            </button>
-                        )}
-                        <button
-                            onClick={handleDelete}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 8, border: "1px solid #FECACA", background: "#FEF2F2", color: "#DC2626", cursor: "pointer", fontSize: 13, fontWeight: 600 }}
-                        >
-                            <Trash2 size={15} /> Delete
+                <div style={{ display: "flex", gap: 8 }}>
+                    {editing ? (
+                        <button onClick={handleSave} disabled={saving} className="joy-btn joy-btn--primary joy-btn--sm">
+                            <Save size={14} /> {saving ? "Saving..." : "Save"}
                         </button>
-                    </div>
+                    ) : (
+                        <button onClick={() => setEditing(true)} className="joy-btn joy-btn--sm">
+                            <Edit3 size={14} /> Edit
+                        </button>
+                    )}
+                    <button onClick={handleDelete} className="joy-btn joy-btn--danger joy-btn--sm" aria-label="Delete entry">
+                        <Trash2 size={14} />
+                    </button>
+                </div>
+            </div>
+
+            <article className="joy-card" style={{ padding: "28px 24px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                    <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-muted)" }}>
+                        {formatLongDate(entry.entry_date)}
+                    </span>
+                    <MoodBadge mood={entry.mood} intensity={entry.mood_intensity} />
+                    {entry.writing_duration_sec > 0 && (
+                        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                            {Math.max(1, Math.round(entry.writing_duration_sec / 60))} min writing
+                        </span>
+                    )}
                 </div>
 
+                {editing ? (
+                    <input
+                        type="text"
+                        className="joy-input joy-serif"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        style={{ fontSize: "1.6rem", fontWeight: 500, marginBottom: 14 }}
+                    />
+                ) : (
+                    <h1 className="joy-serif" style={{ fontSize: "1.9rem", fontWeight: 500, lineHeight: 1.25, marginBottom: 16 }}>
+                        {entry.title || "Untitled Reflection"}
+                    </h1>
+                )}
+
                 {entry.prompt_text_snapshot && (
-                    <div style={{ padding: 14, borderRadius: 12, background: "var(--hover-fill)", marginBottom: 18, fontSize: 14, fontStyle: "italic", color: "var(--text-secondary)" }}>
-                        Prompt: “{entry.prompt_text_snapshot}”
+                    <div
+                        className="joy-serif"
+                        style={{
+                            padding: "12px 16px",
+                            borderLeft: "3px solid var(--accent)",
+                            background: "var(--bg)",
+                            borderRadius: "0 12px 12px 0",
+                            marginBottom: 18,
+                            fontSize: "1.02rem",
+                            fontStyle: "italic",
+                            color: "var(--text-secondary)",
+                        }}
+                    >
+                        “{entry.prompt_text_snapshot}”
                     </div>
                 )}
 
                 {entry.mood_note && (
                     <div style={{ marginBottom: 16, fontSize: 13, color: "var(--text-muted)" }}>
-                        <strong>Mood note:</strong> {entry.mood_note}
+                        <strong>Check-in note:</strong> {entry.mood_note}
                     </div>
                 )}
 
-                {editing ? (
-                    <RichTextEditor content={content} onChange={setContent} />
-                ) : (
-                    <div
-                        className="tiptap"
-                        style={{ lineHeight: 1.7, fontSize: 15, color: "var(--text-primary)" }}
-                        dangerouslySetInnerHTML={{ __html: entry.content }}
-                    />
-                )}
-
                 {entry.attachments?.length > 0 && (
-                    <div style={{ marginTop: 24, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 14 }}>
+                    <div style={{ marginBottom: 20, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
                         {entry.attachments.map((att) => (
                             <AuthenticatedImage
                                 key={att.id}
                                 mediaId={att.id}
                                 alt={att.original_filename}
-                                style={{ width: "100%", borderRadius: 12, border: "1px solid var(--border)", objectFit: "cover", maxHeight: 280 }}
+                                style={{
+                                    width: "100%",
+                                    borderRadius: 14,
+                                    border: "1px solid var(--border)",
+                                    objectFit: "cover",
+                                    maxHeight: 320,
+                                }}
                             />
                         ))}
                     </div>
                 )}
 
-                {/* Selective AI Reflection Section */}
-                <div style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid var(--border)" }}>
+                {editing ? (
+                    <RichTextEditor content={content} onChange={setContent} minimal />
+                ) : (
+                    <div
+                        className="tiptap"
+                        style={{ fontSize: "1.03rem", lineHeight: 1.8, color: "var(--text-primary)", minHeight: "auto" }}
+                        dangerouslySetInnerHTML={{ __html: entry.content }}
+                    />
+                )}
+
+                {/* Privacy & Selective AI Reflection */}
+                <div style={{ marginTop: 28, paddingTop: 18, borderTop: "1px solid var(--border)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
                         <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
                             <input
                                 type="checkbox"
                                 checked={Boolean(entry.allow_ai_processing)}
                                 onChange={(e) => handleToggleAiConsent(e.target.checked)}
+                                style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
                             />
-                            Allow optional AI reflections & semantic search on this entry
+                            <Lock size={13} color="var(--text-muted)" />
+                            Allow optional AI reflections & search on this entry
                         </label>
 
                         <button
                             type="button"
                             disabled={reflecting}
                             onClick={handleReflectDeeper}
-                            style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 6,
-                                padding: "8px 16px",
-                                borderRadius: 10,
-                                border: "1px solid var(--accent)",
-                                background: "var(--accent-light)",
-                                color: "var(--accent)",
-                                fontSize: 13,
-                                fontWeight: 600,
-                                cursor: "pointer",
-                            }}
+                            className="joy-btn joy-btn--soft joy-btn--sm"
                         >
-                            <Sparkles size={15} /> {reflecting ? "Thinking..." : "Reflect Deeper (AI Follow-ups)"}
+                            <Sparkles size={14} /> {reflecting ? "Thinking..." : "Reflect Deeper"}
                         </button>
                     </div>
 
                     {entry.followup_questions?.length > 0 && (
-                        <div style={{ marginTop: 16, padding: 16, borderRadius: 12, background: "var(--hover-fill)" }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--accent)", textTransform: "uppercase", marginBottom: 8 }}>
-                                Follow-up Questions
+                        <div className="joy-surface-muted" style={{ marginTop: 16 }}>
+                            <div className="joy-label" style={{ color: "var(--accent)" }}>
+                                Follow-up Reflections
                             </div>
-                            <ul style={{ paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 14, color: "var(--text-primary)" }}>
+                            <ul style={{ paddingLeft: 18, display: "flex", flexDirection: "column", gap: 8, fontSize: 14, color: "var(--text-primary)" }}>
                                 {entry.followup_questions.map((q, idx) => (
-                                    <li key={idx}>{q}</li>
+                                    <li key={idx} className="joy-serif" style={{ fontSize: "1.05rem" }}>{q}</li>
                                 ))}
                             </ul>
                         </div>
@@ -230,7 +252,7 @@ export default function EntryDetailPage() {
                 </div>
 
                 {error && <div style={{ color: "#DC2626", marginTop: 12, fontSize: 13 }}>{error}</div>}
-            </div>
+            </article>
         </div>
     );
 }

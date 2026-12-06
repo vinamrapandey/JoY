@@ -1,9 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { listEntries } from "../api";
-import { Calendar, Image as ImageIcon, Plus, Search } from "lucide-react";
+import { joyTokens } from "../design/tokens";
+import AuthenticatedImage from "../components/AuthenticatedImage";
+import EmptyState from "../components/ui/EmptyState";
+import LoadingSkeleton from "../components/ui/LoadingSkeleton";
+import MoodBadge from "../components/ui/MoodBadge";
+import PageHeader from "../components/ui/PageHeader";
+import { BookOpen, Camera, Mic, Plus, Search } from "lucide-react";
 
 const stripHtml = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
+function formatGroupDate(iso) {
+    const today = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    if (iso === today) return "Today";
+    if (iso === yesterday) return "Yesterday";
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    });
+}
 
 export default function TimelinePage() {
     const [entries, setEntries] = useState([]);
@@ -22,167 +42,185 @@ export default function TimelinePage() {
             .finally(() => setLoading(false));
     }, [moodFilter, query]);
 
-    return (
-        <div style={{ maxWidth: 920, margin: "0 auto", paddingBottom: 48 }}>
-            <div className="page-header">
-                <div>
-                    <h1 className="page-header-title">Your Journal</h1>
-                    <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4 }}>
-                        Browse and revisit past reflections chronologically.
-                    </p>
-                </div>
-                <Link
-                    to="/"
-                    style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 8,
-                        padding: "10px 18px",
-                        borderRadius: 10,
-                        background: "var(--accent)",
-                        color: "#fff",
-                        fontWeight: 600,
-                        fontSize: 13,
-                    }}
-                >
-                    <Plus size={16} /> New Entry
-                </Link>
-            </div>
+    const grouped = useMemo(() => {
+        const groups = [];
+        const map = new Map();
+        for (const e of entries) {
+            const key = e.entry_date;
+            if (!map.has(key)) {
+                const bucket = { date: key, label: formatGroupDate(key), items: [] };
+                map.set(key, bucket);
+                groups.push(bucket);
+            }
+            map.get(key).items.push(e);
+        }
+        return groups;
+    }, [entries]);
 
-            <div style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-                <div style={{ position: "relative", flex: "1 1 260px" }}>
-                    <Search size={16} style={{ position: "absolute", left: 12, top: 11, color: "var(--text-muted)" }} />
+    return (
+        <div className="joy-page">
+            <PageHeader
+                title="Your Journal"
+                subtitle="Revisit your entries, photographs, and quiet moments over time."
+                action={
+                    <Link to="/" className="joy-btn joy-btn--primary joy-btn--pill">
+                        <Plus size={16} /> New Entry
+                    </Link>
+                }
+            />
+
+            {/* Search + Mood Chips */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 24 }}>
+                <div style={{ position: "relative" }}>
+                    <Search size={16} style={{ position: "absolute", left: 14, top: 14, color: "var(--text-muted)" }} />
                     <input
                         type="text"
-                        placeholder="Filter entries by keyword..."
+                        className="joy-input"
+                        placeholder="Search entries by word or memory..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        style={{
-                            width: "100%",
-                            padding: "9px 12px 9px 36px",
-                            borderRadius: 10,
-                            border: "1px solid var(--border)",
-                            background: "#fff",
-                            fontSize: 13,
-                        }}
+                        style={{ paddingLeft: 40, background: "#ffffff" }}
                     />
                 </div>
 
-                <select
-                    value={moodFilter}
-                    onChange={(e) => setMoodFilter(e.target.value)}
-                    style={{
-                        padding: "9px 14px",
-                        borderRadius: 10,
-                        border: "1px solid var(--border)",
-                        background: "#fff",
-                        fontSize: 13,
-                    }}
-                >
-                    <option value="">All moods</option>
-                    <option value="calm">Calm</option>
-                    <option value="grateful">Grateful</option>
-                    <option value="hopeful">Hopeful</option>
-                    <option value="energized">Energized</option>
-                    <option value="tired">Tired</option>
-                    <option value="anxious">Anxious</option>
-                    <option value="overwhelmed">Overwhelmed</option>
-                    <option value="sad">Sad</option>
-                </select>
+                <div className="joy-pill-row joy-pill-scroll">
+                    <button
+                        type="button"
+                        className={`joy-pill ${moodFilter === "" ? "is-active" : ""}`}
+                        onClick={() => setMoodFilter("")}
+                    >
+                        All moods
+                    </button>
+                    {joyTokens.moods.map((m) => (
+                        <button
+                            key={m.value}
+                            type="button"
+                            className={`joy-pill ${moodFilter === m.value ? "is-active" : ""}`}
+                            onClick={() => setMoodFilter(moodFilter === m.value ? "" : m.value)}
+                        >
+                            <span>{m.emoji}</span> {m.label}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             {loading ? (
-                <div style={{ color: "var(--text-muted)", padding: 24 }}>Loading entries...</div>
-            ) : entries.length === 0 ? (
-                <div
-                    style={{
-                        background: "#fff",
-                        border: "1px solid var(--border)",
-                        borderRadius: 16,
-                        padding: 40,
-                        textAlign: "center",
-                    }}
-                >
-                    <h3 style={{ fontSize: 17, fontWeight: 600, marginBottom: 8 }}>No entries yet</h3>
-                    <p style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 20 }}>
-                        Start with a 2-minute check-in or free-write whatever is on your mind.
-                    </p>
-                    <Link
-                        to="/"
-                        style={{
-                            display: "inline-block",
-                            padding: "10px 20px",
-                            borderRadius: 10,
-                            background: "var(--accent)",
-                            color: "#fff",
-                            fontWeight: 600,
-                            fontSize: 13,
-                        }}
-                    >
-                        Write First Entry
-                    </Link>
-                </div>
+                <LoadingSkeleton rows={3} />
+            ) : grouped.length === 0 ? (
+                <EmptyState
+                    icon={<BookOpen size={24} />}
+                    title={query || moodFilter ? "No matching entries" : "Your pages are waiting"}
+                    description={
+                        query || moodFilter
+                            ? "Try clearing your search or choosing another mood filter."
+                            : "Start with a 2-minute check-in or write freely about today."
+                    }
+                    action={
+                        <Link to="/" className="joy-btn joy-btn--primary">
+                            Write First Entry
+                        </Link>
+                    }
+                />
             ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                    {entries.map((entry) => {
-                        const excerpt = stripHtml(entry.content).slice(0, 220);
-                        return (
-                            <Link
-                                key={entry.id}
-                                to={`/entry/${entry.id}`}
+                <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+                    {grouped.map((group) => (
+                        <section key={group.date}>
+                            <div
                                 style={{
-                                    display: "block",
-                                    background: "#fff",
-                                    border: "1px solid var(--border)",
-                                    borderRadius: 14,
-                                    padding: 20,
-                                    color: "inherit",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 12,
+                                    marginBottom: 12,
                                 }}
                             >
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-                                    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-muted)" }}>
-                                        <Calendar size={14} />
-                                        <span>{entry.entry_date}</span>
-                                        {entry.mood && (
-                                            <span
-                                                style={{
-                                                    padding: "2px 10px",
-                                                    borderRadius: 999,
-                                                    background: "var(--accent-light)",
-                                                    color: "var(--accent)",
-                                                    fontWeight: 600,
-                                                    textTransform: "capitalize",
-                                                }}
-                                            >
-                                                {entry.mood}
-                                            </span>
-                                        )}
-                                        {entry.question_intensity && (
-                                            <span style={{ textTransform: "capitalize" }}>• {entry.question_intensity}</span>
-                                        )}
-                                    </div>
-                                    {entry.attachments?.length > 0 && (
-                                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)" }}>
-                                            <ImageIcon size={14} /> {entry.attachments.length}
-                                        </span>
-                                    )}
-                                </div>
+                                <span
+                                    className="joy-serif"
+                                    style={{
+                                        fontSize: "1.05rem",
+                                        fontWeight: 500,
+                                        color: "var(--text-secondary)",
+                                        whiteSpace: "nowrap",
+                                    }}
+                                >
+                                    {group.label}
+                                </span>
+                                <div style={{ flex: 1, height: 1, background: "var(--border)" }} />
+                            </div>
 
-                                <h3 style={{ fontSize: 17, fontWeight: 600, marginBottom: 6 }}>
-                                    {entry.title || "Untitled Reflection"}
-                                </h3>
-                                {entry.prompt_text_snapshot && (
-                                    <p style={{ fontSize: 12, fontStyle: "italic", color: "var(--text-muted)", marginBottom: 6 }}>
-                                        Prompt: “{entry.prompt_text_snapshot}”
-                                    </p>
-                                )}
-                                <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-                                    {excerpt}
-                                    {excerpt.length >= 220 ? "..." : ""}
-                                </p>
-                            </Link>
-                        );
-                    })}
+                            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                                {group.items.map((entry) => {
+                                    const excerpt = stripHtml(entry.content).slice(0, 210);
+                                    const thumb = entry.attachments?.[0];
+                                    return (
+                                        <Link
+                                            key={entry.id}
+                                            to={`/entry/${entry.id}`}
+                                            className="joy-card"
+                                            style={{
+                                                display: "flex",
+                                                gap: 16,
+                                                alignItems: "flex-start",
+                                                justifyContent: "space-between",
+                                                color: "inherit",
+                                                padding: 18,
+                                            }}
+                                        >
+                                            <div style={{ flex: 1, minWidth: 0 }}>
+                                                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+                                                    <MoodBadge mood={entry.mood} intensity={entry.mood_intensity} />
+                                                    {entry.question_intensity && (
+                                                        <span style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "capitalize" }}>
+                                                            {entry.question_intensity}
+                                                        </span>
+                                                    )}
+                                                    {entry.source_type === "voice" && (
+                                                        <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 12, color: "var(--text-muted)" }}>
+                                                            <Mic size={12} /> Voice
+                                                        </span>
+                                                    )}
+                                                    {entry.source_type === "scan" && (
+                                                        <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 12, color: "var(--text-muted)" }}>
+                                                            <Camera size={12} /> Scanned
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <h3 className="joy-serif" style={{ fontSize: "1.25rem", fontWeight: 500, marginBottom: 6, lineHeight: 1.3 }}>
+                                                    {entry.title || "Untitled Reflection"}
+                                                </h3>
+
+                                                {entry.prompt_text_snapshot && (
+                                                    <p style={{ fontSize: 12, fontStyle: "italic", color: "var(--text-muted)", marginBottom: 6 }}>
+                                                        “{entry.prompt_text_snapshot}”
+                                                    </p>
+                                                )}
+
+                                                <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+                                                    {excerpt}
+                                                    {excerpt.length >= 210 ? "..." : ""}
+                                                </p>
+                                            </div>
+
+                                            {thumb && (
+                                                <AuthenticatedImage
+                                                    mediaId={thumb.id}
+                                                    alt={thumb.original_filename}
+                                                    style={{
+                                                        width: 76,
+                                                        height: 76,
+                                                        borderRadius: 12,
+                                                        objectFit: "cover",
+                                                        flexShrink: 0,
+                                                        border: "1px solid var(--border)",
+                                                    }}
+                                                />
+                                            )}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    ))}
                 </div>
             )}
         </div>

@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { confirmScanEntry, extractScanEntry } from "../api";
 import AuthenticatedImage from "../components/AuthenticatedImage";
 import RichTextEditor from "../components/RichTextEditor";
+import MoodSelector from "../components/ui/MoodSelector";
+import PageHeader from "../components/ui/PageHeader";
 import { AlertTriangle, Camera, CheckCircle2 } from "lucide-react";
-
-const MOODS = ["calm", "grateful", "hopeful", "energized", "tired", "anxious", "overwhelmed", "sad"];
 
 export default function ScanJournalPage() {
     const navigate = useNavigate();
@@ -64,35 +64,17 @@ export default function ScanJournalPage() {
     const scanAttachment = scannedEntry?.attachments?.[0];
 
     return (
-        <div style={{ maxWidth: 1080, margin: "0 auto", paddingBottom: 60 }}>
-            <div className="page-header" style={{ marginBottom: 18 }}>
-                <div>
-                    <h1 className="page-header-title">Scan Paper Journal</h1>
-                    <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4 }}>
-                        Photograph a handwritten page, review & correct the extracted text side-by-side, and keep the original photo forever.
-                    </p>
-                </div>
-            </div>
+        <div className="joy-page joy-page--wide">
+            <PageHeader
+                title="Scan Paper Journal"
+                subtitle="Bring handwritten notebook pages into JoY while keeping your original photograph preserved."
+            />
 
             {!scannedEntry ? (
-                <div
-                    style={{
-                        background: "#fff",
-                        border: "1px solid var(--border)",
-                        borderRadius: 16,
-                        padding: 32,
-                        maxWidth: 620,
-                    }}
-                >
-                    <div style={{ marginBottom: 16 }}>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "var(--text-muted)", marginBottom: 6 }}>
-                            Handwriting Language Hint
-                        </label>
-                        <select
-                            value={languageHint}
-                            onChange={(e) => setLanguageHint(e.target.value)}
-                            style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "#fff" }}
-                        >
+                <div className="joy-card" style={{ maxWidth: 580, display: "flex", flexDirection: "column", gap: 18 }}>
+                    <div>
+                        <label className="joy-label">Handwriting Language Hint</label>
+                        <select className="joy-select" value={languageHint} onChange={(e) => setLanguageHint(e.target.value)}>
                             <option value="auto">Auto-detect</option>
                             <option value="English">English</option>
                             <option value="Hindi">Hindi / Devanagari</option>
@@ -100,27 +82,19 @@ export default function ScanJournalPage() {
                         </select>
                     </div>
 
-                    <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)", marginBottom: 20, cursor: "pointer" }}>
-                        <input type="checkbox" checked={allowAi} onChange={(e) => setAllowAi(e.target.checked)} />
-                        Allow optional AI follow-up questions & semantic search on this scanned entry
+                    <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
+                        <input
+                            type="checkbox"
+                            checked={allowAi}
+                            onChange={(e) => setAllowAi(e.target.checked)}
+                            style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
+                        />
+                        Allow optional AI follow-up questions & semantic search on this entry
                     </label>
 
-                    <label
-                        style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 10,
-                            padding: "12px 22px",
-                            borderRadius: 12,
-                            background: "var(--accent)",
-                            color: "#fff",
-                            fontWeight: 600,
-                            fontSize: 14,
-                            cursor: "pointer",
-                        }}
-                    >
+                    <label className="joy-btn joy-btn--primary" style={{ alignSelf: "flex-start" }}>
                         <Camera size={18} />
-                        {extracting ? "Extracting handwriting..." : "Capture or Upload Journal Page"}
+                        {extracting ? "Reading handwriting..." : "Capture or Upload Page"}
                         <input
                             type="file"
                             accept="image/png,image/jpeg,image/webp"
@@ -131,10 +105,10 @@ export default function ScanJournalPage() {
                         />
                     </label>
 
-                    <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 12 }}>
-                        Uses your Gemini or OpenAI key from Settings → AI Keys (BYOK) for Vision OCR. EXIF GPS data is stripped automatically.
+                    <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
+                        Uses your Gemini or OpenAI key from Settings → AI Keys (BYOK) for handwriting extraction. EXIF location data is stripped automatically.
                     </p>
-                    {error && <div style={{ color: "#DC2626", marginTop: 12, fontSize: 13 }}>{error}</div>}
+                    {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
                 </div>
             ) : (
                 <form onSubmit={handleConfirm}>
@@ -144,7 +118,7 @@ export default function ScanJournalPage() {
                                 background: "#FFFBEB",
                                 border: "1px solid #FDE68A",
                                 color: "#92400E",
-                                borderRadius: 12,
+                                borderRadius: 14,
                                 padding: 14,
                                 marginBottom: 16,
                                 fontSize: 13,
@@ -162,77 +136,67 @@ export default function ScanJournalPage() {
                     )}
 
                     <div className="joy-scan-layout">
-                        <div style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 14, padding: 16 }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", marginBottom: 10 }}>
-                                Original Preserved Scan
-                            </div>
+                        <div className="joy-card" style={{ padding: 16 }}>
+                            <div className="joy-label">Original Preserved Scan</div>
                             {scanAttachment && (
                                 <AuthenticatedImage
                                     mediaId={scanAttachment.id}
                                     alt="Original handwritten journal page"
-                                    style={{ width: "100%", borderRadius: 10, objectFit: "contain", maxHeight: 560 }}
+                                    style={{ width: "100%", borderRadius: 12, objectFit: "contain", maxHeight: 540 }}
                                 />
                             )}
                         </div>
 
-                        <div style={{ background: "#fff", border: "1px solid var(--border)", borderRadius: 14, padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+                        <div className="joy-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                                 <input
                                     type="text"
+                                    className="joy-input joy-serif"
                                     value={title}
                                     onChange={(e) => setTitle(e.target.value)}
                                     placeholder="Entry title"
-                                    style={{ flex: 1, padding: "9px 12px", borderRadius: 8, border: "1px solid var(--border)", fontWeight: 600 }}
+                                    style={{ flex: "1 1 200px", fontWeight: 600 }}
                                 />
                                 <input
                                     type="date"
+                                    className="joy-input"
                                     value={entryDate}
                                     onChange={(e) => setEntryDate(e.target.value)}
-                                    style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border)" }}
+                                    style={{ width: "auto" }}
                                 />
-                                <select
-                                    value={mood}
-                                    onChange={(e) => setMood(e.target.value)}
-                                    style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "#fff", textTransform: "capitalize" }}
-                                >
-                                    {MOODS.map((m) => (
-                                        <option key={m} value={m}>
-                                            {m}
-                                        </option>
-                                    ))}
-                                </select>
                             </div>
 
-                            <RichTextEditor
-                                content={content}
-                                onChange={setContent}
-                                placeholder="Review or type the transcription from your handwritten page..."
-                            />
+                            <div>
+                                <label className="joy-label">Mood</label>
+                                <MoodSelector value={mood} onChange={setMood} />
+                            </div>
+
+                            <div>
+                                <label className="joy-label">Extracted Text (Edit freely)</label>
+                                <div style={{ border: "1px solid var(--border)", borderRadius: 12, padding: "10px 14px", background: "var(--bg-secondary)" }}>
+                                    <RichTextEditor
+                                        content={content}
+                                        onChange={setContent}
+                                        placeholder="Review or type the transcription from your handwritten page..."
+                                        minimal
+                                    />
+                                </div>
+                            </div>
 
                             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
-                                <input type="checkbox" checked={allowAi} onChange={(e) => setAllowAi(e.target.checked)} />
+                                <input
+                                    type="checkbox"
+                                    checked={allowAi}
+                                    onChange={(e) => setAllowAi(e.target.checked)}
+                                    style={{ width: 16, height: 16, accentColor: "var(--accent)" }}
+                                />
                                 Allow optional AI follow-up questions after saving
                             </label>
 
                             {error && <div style={{ color: "#DC2626", fontSize: 13 }}>{error}</div>}
 
                             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                                <button
-                                    type="submit"
-                                    disabled={confirming}
-                                    style={{
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: 8,
-                                        padding: "11px 22px",
-                                        borderRadius: 10,
-                                        border: "none",
-                                        background: "var(--accent)",
-                                        color: "#fff",
-                                        fontWeight: 600,
-                                        cursor: "pointer",
-                                    }}
-                                >
+                                <button type="submit" disabled={confirming} className="joy-btn joy-btn--primary">
                                     <CheckCircle2 size={16} /> {confirming ? "Saving..." : "Confirm & Save Entry"}
                                 </button>
                             </div>

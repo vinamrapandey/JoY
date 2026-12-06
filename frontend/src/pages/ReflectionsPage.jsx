@@ -1,23 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { deleteReflection, generateReflection, getMoodStats, listReflections } from "../api";
-import { Calendar, ChevronLeft, ChevronRight, Sparkles, Trash2 } from "lucide-react";
-
-const MOOD_EMOJI = {
-    calm: "😌",
-    grateful: "🙏",
-    hopeful: "🌱",
-    energized: "⚡",
-    tired: "😴",
-    anxious: "😰",
-    overwhelmed: "😵",
-    sad: "😔",
-};
+import { getMoodMeta } from "../design/tokens";
+import EmptyState from "../components/ui/EmptyState";
+import LoadingSkeleton from "../components/ui/LoadingSkeleton";
+import MoodBadge from "../components/ui/MoodBadge";
+import PageHeader from "../components/ui/PageHeader";
+import { BookOpenCheck, Calendar, ChevronLeft, ChevronRight, Sparkles, Trash2 } from "lucide-react";
 
 export default function ReflectionsPage() {
     const today = new Date().toISOString().slice(0, 10);
     const thirtyAgo = new Date(Date.now() - 29 * 86400 * 1000).toISOString().slice(0, 10);
 
     const [stats, setStats] = useState(null);
+    const [loadingStats, setLoadingStats] = useState(true);
     const [reports, setReports] = useState([]);
     const [periodType, setPeriodType] = useState("monthly");
     const [startDate, setStartDate] = useState(thirtyAgo);
@@ -29,10 +24,13 @@ export default function ReflectionsPage() {
         return new Date(d.getFullYear(), d.getMonth(), 1);
     });
 
-    const loadAll = () => {
-        getMoodStats(90).then(setStats).catch(() => {});
+    useEffect(() => {
+        getMoodStats(90)
+            .then(setStats)
+            .catch(() => {})
+            .finally(() => setLoadingStats(false));
         listReflections().then(setReports).catch(() => {});
-    };
+    }, []);
 
     const moodByDate = useMemo(() => {
         const map = {};
@@ -57,10 +55,6 @@ export default function ReflectionsPage() {
         return cells;
     }, [calMonth, moodByDate]);
 
-    useEffect(() => {
-        loadAll();
-    }, []);
-
     const handleGenerate = async (e) => {
         e.preventDefault();
         setGenerating(true);
@@ -75,7 +69,7 @@ export default function ReflectionsPage() {
         } catch (err) {
             setError(
                 err.response?.data?.detail ||
-                    "Could not generate reflection. Ensure consenting entries exist and an AI key is set in Settings."
+                    "Could not generate reflection. Ensure consenting entries exist in this range and an AI key is set in Settings."
             );
         } finally {
             setGenerating(false);
@@ -87,254 +81,227 @@ export default function ReflectionsPage() {
         setReports((prev) => prev.filter((r) => r.id !== id));
     };
 
+    const totalMoodEntries = Object.values(stats?.mood_counts || {}).reduce((acc, n) => acc + n, 0);
+
     return (
-        <div style={{ maxWidth: 920, margin: "0 auto", paddingBottom: 60 }}>
-            <div className="page-header">
-                <div>
-                    <h1 className="page-header-title">Mood Insights & Reflections</h1>
-                    <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4 }}>
-                        Deterministic mood patterns across all entries, plus opt-in weekly or monthly AI summaries.
-                    </p>
-                </div>
-            </div>
+        <div className="joy-page">
+            <PageHeader
+                title="Reflections & Insights"
+                subtitle="Gentle patterns from your check-ins, plus personal summaries over consenting entries."
+            />
 
-            {/* Deterministic Mood Stats (zero AI) */}
-            {stats && (
-                <div
-                    style={{
-                        background: "#fff",
-                        border: "1px solid var(--border)",
-                        borderRadius: 16,
-                        padding: 22,
-                        marginBottom: 24,
-                    }}
-                >
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: 14 }}>
-                        Last 30 Days (Local Analytics — Zero AI)
-                    </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14, marginBottom: 18 }}>
-                        <div style={{ padding: 14, borderRadius: 12, background: "var(--hover-fill)" }}>
-                            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Entries Written</div>
-                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>{stats.total_entries}</div>
+            {/* Deterministic Mood Analytics + Calendar */}
+            {loadingStats ? (
+                <LoadingSkeleton rows={2} />
+            ) : (
+                stats && (
+                    <div className="joy-card" style={{ marginBottom: 22 }}>
+                        <div className="joy-label" style={{ marginBottom: 14 }}>
+                            90-Day Snapshot (Local Only · Zero AI)
                         </div>
-                        <div style={{ padding: 14, borderRadius: 12, background: "var(--hover-fill)" }}>
-                            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Time Reflecting</div>
-                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>{stats.total_writing_minutes}m</div>
-                        </div>
-                        <div style={{ padding: 14, borderRadius: 12, background: "var(--hover-fill)" }}>
-                            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Avg Mood Intensity</div>
-                            <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>
-                                {stats.avg_mood_intensity ? `${stats.avg_mood_intensity}/5` : "—"}
+
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 18 }}>
+                            <div className="joy-surface-muted" style={{ textAlign: "center" }}>
+                                <div className="joy-serif" style={{ fontSize: "1.6rem", fontWeight: 500 }}>{stats.total_entries}</div>
+                                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Entries</div>
                             </div>
-                        </div>
-                    </div>
-
-                    {Object.keys(stats.mood_counts || {}).length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-                            {Object.entries(stats.mood_counts).map(([mood, count]) => (
-                                <span
-                                    key={mood}
-                                    style={{
-                                        padding: "6px 12px",
-                                        borderRadius: 999,
-                                        background: "var(--accent-light)",
-                                        color: "var(--accent)",
-                                        fontSize: 12,
-                                        fontWeight: 600,
-                                        textTransform: "capitalize",
-                                    }}
-                                >
-                                    {MOOD_EMOJI[mood] || ""} {mood}: {count}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Monthly Mood Calendar (Pixel Journal inspired) */}
-                    <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                            <span style={{ fontSize: 15, fontWeight: 700 }}>
-                                {calMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-                            </span>
-                            <div style={{ display: "flex", gap: 6 }}>
-                                <button
-                                    type="button"
-                                    onClick={() => setCalMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
-                                    className="joy-btn joy-btn--sm"
-                                    style={{ padding: 6 }}
-                                    aria-label="Previous month"
-                                >
-                                    <ChevronLeft size={16} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setCalMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
-                                    className="joy-btn joy-btn--sm"
-                                    style={{ padding: 6 }}
-                                    aria-label="Next month"
-                                >
-                                    <ChevronRight size={16} />
-                                </button>
+                            <div className="joy-surface-muted" style={{ textAlign: "center" }}>
+                                <div className="joy-serif" style={{ fontSize: "1.6rem", fontWeight: 500 }}>{stats.total_writing_minutes}m</div>
+                                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Writing</div>
                             </div>
-                        </div>
-
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, textAlign: "center" }}>
-                            {["S", "M", "T", "W", "T", "F", "S"].map((lbl, idx) => (
-                                <div key={idx} style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", paddingBottom: 4 }}>
-                                    {lbl}
+                            <div className="joy-surface-muted" style={{ textAlign: "center" }}>
+                                <div className="joy-serif" style={{ fontSize: "1.6rem", fontWeight: 500 }}>
+                                    {stats.avg_mood_intensity ? `${stats.avg_mood_intensity}/5` : "—"}
                                 </div>
-                            ))}
-                            {calendarCells.map((cell, idx) =>
-                                cell ? (
-                                    <div
-                                        key={cell.iso}
-                                        title={cell.mood ? `${cell.iso}: ${cell.mood}` : cell.iso}
-                                        style={{
-                                            minHeight: 38,
-                                            borderRadius: 10,
-                                            background: cell.mood ? "var(--accent-light)" : "var(--bg-secondary)",
-                                            display: "flex",
-                                            flexDirection: "column",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            fontSize: cell.mood ? 16 : 12,
-                                            color: "var(--text-secondary)",
-                                            fontWeight: 500,
-                                        }}
+                                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Avg Depth</div>
+                            </div>
+                        </div>
+
+                        {/* Proportional Mood Distribution Bar */}
+                        {totalMoodEntries > 0 && (
+                            <div style={{ marginBottom: 18 }}>
+                                <div style={{ display: "flex", height: 10, borderRadius: 999, overflow: "hidden", gap: 2, marginBottom: 12 }}>
+                                    {Object.entries(stats.mood_counts).map(([mood, count]) => {
+                                        const meta = getMoodMeta(mood);
+                                        return (
+                                            <div
+                                                key={mood}
+                                                title={`${mood}: ${count}`}
+                                                style={{
+                                                    width: `${(count / totalMoodEntries) * 100}%`,
+                                                    background: meta?.text || "var(--accent)",
+                                                    opacity: 0.78,
+                                                }}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                                    {Object.entries(stats.mood_counts).map(([mood, count]) => (
+                                        <span key={mood} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                            <MoodBadge mood={mood} />
+                                            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>×{count}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Monthly Mood Calendar */}
+                        <div style={{ borderTop: "1px solid var(--border)", paddingTop: 18 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                                <span className="joy-serif" style={{ fontSize: "1.15rem", fontWeight: 500 }}>
+                                    {calMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+                                </span>
+                                <div style={{ display: "flex", gap: 6 }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCalMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+                                        className="joy-btn joy-btn--sm"
+                                        style={{ padding: 6 }}
+                                        aria-label="Previous month"
                                     >
-                                        {cell.mood ? MOOD_EMOJI[cell.mood] || cell.day : cell.day}
+                                        <ChevronLeft size={16} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCalMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+                                        className="joy-btn joy-btn--sm"
+                                        style={{ padding: 6 }}
+                                        aria-label="Next month"
+                                    >
+                                        <ChevronRight size={16} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, textAlign: "center" }}>
+                                {["S", "M", "T", "W", "T", "F", "S"].map((lbl, idx) => (
+                                    <div key={idx} style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", paddingBottom: 4 }}>
+                                        {lbl}
                                     </div>
-                                ) : (
-                                    <div key={`empty-${idx}`} />
-                                )
-                            )}
+                                ))}
+                                {calendarCells.map((cell, idx) => {
+                                    if (!cell) return <div key={`empty-${idx}`} />;
+                                    const meta = getMoodMeta(cell.mood);
+                                    return (
+                                        <div
+                                            key={cell.iso}
+                                            title={cell.mood ? `${cell.iso}: ${cell.mood}` : cell.iso}
+                                            style={{
+                                                minHeight: 40,
+                                                borderRadius: 12,
+                                                background: meta ? meta.bg : "var(--bg-secondary)",
+                                                color: meta ? meta.text : "var(--text-muted)",
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                fontSize: meta ? 16 : 12,
+                                                fontWeight: 500,
+                                            }}
+                                        >
+                                            {meta ? meta.emoji : cell.day}
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     </div>
-                </div>
+                )
             )}
 
-            {/* Generate Reflection Report */}
-            <form
-                onSubmit={handleGenerate}
-                style={{
-                    background: "#fff",
-                    border: "1px solid var(--border)",
-                    borderRadius: 16,
-                    padding: 22,
-                    marginBottom: 24,
-                }}
-            >
-                <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Generate Period Reflection (Opt-in AI)</div>
+            {/* Personal Letter / Period Reflection Generator */}
+            <form onSubmit={handleGenerate} className="joy-card" style={{ marginBottom: 22 }}>
+                <h2 className="joy-serif" style={{ fontSize: "1.25rem", fontWeight: 500, marginBottom: 4 }}>
+                    Write a Personal Period Summary
+                </h2>
                 <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-                    Only entries where you enabled AI consent are included. Uses your BYOK key from Settings or server key.
+                    Synthesizes themes across entries where AI reflection consent is enabled. Uses your BYOK key or server key.
                 </p>
 
-                <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, alignItems: "end" }}>
                     <div>
-                        <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4 }}>
-                            Period
-                        </label>
-                        <select
-                            value={periodType}
-                            onChange={(e) => setPeriodType(e.target.value)}
-                            style={{ padding: "9px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "#fff" }}
-                        >
+                        <label className="joy-label">Period</label>
+                        <select className="joy-select" value={periodType} onChange={(e) => setPeriodType(e.target.value)}>
                             <option value="weekly">Weekly</option>
                             <option value="monthly">Monthly</option>
                             <option value="custom">Custom Range</option>
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4 }}>
-                            From
-                        </label>
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                            style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid var(--border)" }}
-                        />
+                        <label className="joy-label">From</label>
+                        <input type="date" className="joy-input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                     </div>
                     <div>
-                        <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "var(--text-muted)", marginBottom: 4 }}>
-                            To
-                        </label>
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
-                            style={{ padding: "8px 12px", borderRadius: 10, border: "1px solid var(--border)" }}
-                        />
+                        <label className="joy-label">To</label>
+                        <input type="date" className="joy-input" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                     </div>
-                    <button
-                        type="submit"
-                        disabled={generating}
-                        style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 8,
-                            padding: "10px 18px",
-                            borderRadius: 10,
-                            border: "none",
-                            background: "var(--accent)",
-                            color: "#fff",
-                            fontWeight: 600,
-                            fontSize: 13,
-                            cursor: "pointer",
-                        }}
-                    >
-                        <Sparkles size={15} /> {generating ? "Synthesizing..." : "Generate Report"}
+                    <button type="submit" disabled={generating} className="joy-btn joy-btn--primary">
+                        <Sparkles size={15} /> {generating ? "Writing..." : "Reflect"}
                     </button>
                 </div>
 
                 {error && <div style={{ color: "#DC2626", fontSize: 13, marginTop: 12 }}>{error}</div>}
             </form>
 
-            {/* Saved Reports */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {reports.map((rep) => (
-                    <div
-                        key={rep.id}
-                        style={{
-                            background: "#fff",
-                            border: "1px solid var(--border)",
-                            borderRadius: 16,
-                            padding: 24,
-                        }}
-                    >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
-                            <div>
-                                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-muted)" }}>
-                                    <Calendar size={14} /> {rep.period_start} to {rep.period_end} • {rep.entry_count} entries
-                                    {rep.excluded_private_count > 0 && ` (${rep.excluded_private_count} private excluded)`}
+            {/* Saved Reflection Letters */}
+            {reports.length === 0 ? (
+                <EmptyState
+                    icon={<BookOpenCheck size={22} />}
+                    title="No reflection letters yet"
+                    description="Choose a week or month above to receive a gentle summary of recurring themes in your consenting entries."
+                />
+            ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    {reports.map((rep) => (
+                        <article key={rep.id} className="joy-card" style={{ padding: "24px 22px" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
+                                <div>
+                                    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)" }}>
+                                        <Calendar size={13} /> {rep.period_start} → {rep.period_end} · {rep.entry_count} entries
+                                        {rep.excluded_private_count > 0 && ` (${rep.excluded_private_count} private excluded)`}
+                                    </div>
+                                    <h3 className="joy-serif" style={{ fontSize: "1.4rem", fontWeight: 500, marginTop: 4 }}>
+                                        {rep.title}
+                                    </h3>
                                 </div>
-                                <h3 style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{rep.title}</h3>
+                                <button
+                                    onClick={() => handleDelete(rep.id)}
+                                    style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4 }}
+                                    title="Delete reflection"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
                             </div>
-                            <button
-                                onClick={() => handleDelete(rep.id)}
-                                style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
-                                title="Delete report"
-                            >
-                                <Trash2 size={16} />
-                            </button>
-                        </div>
 
-                        {rep.themes?.length > 0 && (
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
-                                {rep.themes.map((t, i) => (
-                                    <span key={i} style={{ padding: "4px 10px", borderRadius: 999, background: "var(--hover-fill)", fontSize: 12, fontWeight: 500 }}>
-                                        {t}
-                                    </span>
-                                ))}
+                            {rep.themes?.length > 0 && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+                                    {rep.themes.map((t, i) => (
+                                        <span
+                                            key={i}
+                                            style={{
+                                                padding: "4px 11px",
+                                                borderRadius: 999,
+                                                background: "var(--bg)",
+                                                border: "1px solid var(--border)",
+                                                fontSize: 12,
+                                                color: "var(--text-secondary)",
+                                            }}
+                                        >
+                                            {t}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div style={{ whiteSpace: "pre-wrap", fontSize: 15, lineHeight: 1.75, color: "var(--text-primary)" }}>
+                                {rep.summary_markdown}
                             </div>
-                        )}
-
-                        <div style={{ whiteSpace: "pre-wrap", fontSize: 14, lineHeight: 1.65, color: "var(--text-secondary)" }}>
-                            {rep.summary_markdown}
-                        </div>
-                    </div>
-                ))}
-            </div>
+                        </article>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
