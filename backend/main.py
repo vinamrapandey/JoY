@@ -57,6 +57,9 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 allowed_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+for mobile_origin in ("http://localhost", "https://localhost", "capacitor://localhost"):
+    if mobile_origin not in allowed_origins:
+        allowed_origins.append(mobile_origin)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins or ["http://localhost:5173"],

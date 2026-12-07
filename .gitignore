@@ -37,3 +37,11 @@ backend/storage/
 
 # Local debug overlay (VS Code debugpy)
 docker-compose.debug.yml
+
+# Android / Capacitor build artifacts
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/local.properties
+*.apk
+*.aab

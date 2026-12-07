@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
+    API_URL_STORAGE_KEY,
     BYOK_STORAGE_KEY,
     exportEntries,
+    getApiBaseUrl,
     getProfile,
     getStoredByokKeys,
     saveProfile,
@@ -14,6 +16,7 @@ export default function SettingsModal({ onClose }) {
     const [tab, setTab] = useState("byok");
     const [exporting, setExporting] = useState(false);
     const [apiKeys, setApiKeys] = useState(() => getStoredByokKeys());
+    const [apiUrl, setApiUrl] = useState(() => localStorage.getItem(API_URL_STORAGE_KEY) || getApiBaseUrl());
     const [savedKeys, setSavedKeys] = useState(false);
 
     // Inline Journaling Profile state
@@ -36,6 +39,11 @@ export default function SettingsModal({ onClose }) {
 
     const saveKeys = () => {
         localStorage.setItem(BYOK_STORAGE_KEY, JSON.stringify(apiKeys));
+        if (apiUrl && apiUrl.trim()) {
+            localStorage.setItem(API_URL_STORAGE_KEY, apiUrl.trim());
+        } else {
+            localStorage.removeItem(API_URL_STORAGE_KEY);
+        }
         setSavedKeys(true);
         setTimeout(() => setSavedKeys(false), 2000);
     };
@@ -164,6 +172,16 @@ export default function SettingsModal({ onClose }) {
                             </p>
 
                             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                                <div>
+                                    <label style={labelStyle}>Server URL (for Mobile APK, e.g. http://192.168.1.10:8000)</label>
+                                    <input
+                                        type="url"
+                                        className="joy-input"
+                                        placeholder="http://10.0.2.2:8000"
+                                        value={apiUrl}
+                                        onChange={(e) => setApiUrl(e.target.value)}
+                                    />
+                                </div>
                                 <div>
                                     <label style={labelStyle}>Groq API Key (Fast LLM & Voice)</label>
                                     <input

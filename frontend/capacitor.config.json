@@ -1,0 +1,9 @@
+{
+  "appId": "com.joy.journal",
+  "appName": "JoY",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

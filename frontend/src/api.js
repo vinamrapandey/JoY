@@ -1,8 +1,21 @@
 import axios from "axios";
 import { auth, isFirebaseConfigured } from "./firebase";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
-export const api = axios.create({ baseURL: `${API_URL}/api` });
+const DEFAULT_API_URL = import.meta.env.VITE_API_URL || "";
+export const API_URL_STORAGE_KEY = "joy_api_url";
+
+export function getApiBaseUrl() {
+    const saved = localStorage.getItem(API_URL_STORAGE_KEY);
+    if (saved && saved.trim()) {
+        return saved.trim().replace(/\/+$/, "");
+    }
+    if (typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.()) {
+        return "http://10.0.2.2:8000";
+    }
+    return DEFAULT_API_URL;
+}
+
+export const api = axios.create({ baseURL: "/api" });
 
 export const BYOK_STORAGE_KEY = "joy_api_keys";
 
@@ -26,6 +39,12 @@ function byokHeaders() {
 }
 
 api.interceptors.request.use(async (config) => {
+    const base = getApiBaseUrl();
+    if (config.baseURL === "/api") {
+        config.baseURL = `${base}/api`;
+    } else if (config.baseURL === "" || config.baseURL === DEFAULT_API_URL) {
+        config.baseURL = base;
+    }
     if (isFirebaseConfigured && auth?.currentUser) {
         const token = await auth.currentUser.getIdToken();
         config.headers.Authorization = `Bearer ${token}`;
@@ -38,7 +57,7 @@ api.interceptors.request.use(async (config) => {
 // ─── Account & Profile ─────────────────────────────────────────
 
 export const getMe = () =>
-    api.get("/auth/me", { baseURL: API_URL }).then((r) => r.data);
+    api.get("/auth/me", { baseURL: getApiBaseUrl() }).then((r) => r.data);
 
 export const getProfile = () =>
     api.get("/profile").then((r) => r.data);
